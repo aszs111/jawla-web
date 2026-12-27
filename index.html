@@ -38,6 +38,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #ask .btn{background:#2b0b03;color:#fff}#ask .btn.q{background:none;color:#2b0b03}
 </style>
 <header><div class="w"><h1>جولة</h1><button id="bell"><svg class="i" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7M10 20h4"/></svg><span id="belltxt">التنبيه اليومي</span></button></div></header>
+<div id="rcbar" hidden><div class="w"><span id="rcs">نتصل بالشاشة…</span><button class="btn q" id="rcx">إنهاء</button></div></div>
 <div id="ask" hidden><div class="w"><h3>هل تريد أن تأخذ جولة؟</h3><button class="btn" id="askyes">نعم، خذني</button><button class="btn q" id="askno">لاحقًا</button></div></div>
 
 <main>
@@ -58,7 +59,15 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <section id="v-map"><div class="stage"><div class="w">
 <div class="find"><input class="in" id="q" type="search" placeholder="اكتب أي اسم: مدينة، قرية، معلم…" aria-label="ابحث عن أي اسم" autocomplete="off"><div id="hits" hidden></div><div class="chips" id="kinds"></div></div>
 <div class="gl"><canvas id="globe" tabindex="0" role="img" aria-label="كرة أرضية تفاعلية، حرّكها بالأسهم أو باللمس"></canvas><div class="zoom"><button id="zin" aria-label="تقريب">+</button><button id="zout" aria-label="إبعاد">−</button></div></div>
-<div id="card"></div></div></div>
+<div id="card"></div><div id="rctools" hidden><div class="chips"><button data-l="flights" aria-pressed="false">الطائرات</button><button data-l="satellites" aria-pressed="false">الأقمار</button><button data-l="earthquakes" aria-pressed="false">الزلازل</button><button data-l="telegeography-submarine-cables" aria-pressed="false">كابلات البحر</button></div><label for="tilt">أمِل المنظر<input id="tilt" type="range" min="0" max="70" value="0"></label></div></div></div>
+<style>
+.eye{background:#052930;color:#fff;padding-block:26px}.eye p{color:#b9d3d6;margin-block:4px 14px}.eye .btn{font-size:22px}.eye .btn.q{font-size:20px}
+#plunge{position:fixed;inset:0;z-index:50;background:#0b5d6b;opacity:0;visibility:hidden}#plunge.on{visibility:visible;opacity:1;transition:opacity .55s .8s}
+#rcbar{background:#052930;color:#fff}#rcbar .w{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-block:10px}#rctools{padding-block:10px}#rctools label{display:grid;gap:4px;margin-top:6px}#tilt{width:100%;height:44px;accent-color:var(--coral)}
+.rc nav,.rc #bell,.rc .eye,.rc #v-map>.sec,.rc #ask,.rc #kinds,.rc #card .acts{display:none!important}.rc{background:var(--sea);padding-bottom:20px}.rc #globe{touch-action:none}
+</style>
+<div class="eye" id="eye"><div class="w"><h2 id="eh"></h2><p>تسقط الكرة بك حتى ترى المكان من فوقه في «راقب الأرض».</p><div class="acts"><a class="btn" id="ego" target="_blank" rel="noopener">اهبط الآن</a><a class="btn q" id="efl" target="_blank" rel="noopener">مع طائراته</a><a class="btn q" id="equ" target="_blank" rel="noopener">مع الزلازل</a><a class="btn q" id="esa" target="_blank" rel="noopener">مع الأقمار</a></div></div></div>
+
 <div class="w sec"><h2 id="lh"></h2><p id="ls" style="color:var(--dim)">كل زر يفتح الموقع على هذا المكان نفسه.</p><div class="lens" id="lens"></div><h3 id="nh"></h3><div class="lens" id="named"></div><p style="color:var(--dim);font-size:17px;padding-bottom:20px">الأماكن من GeoNames وOpen-Meteo وويكيبيديا. يُرسل ما تكتبه في البحث إلى الأخيرين عند الاتصال.</p></div></section>
 
 <style>
@@ -77,7 +86,8 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 #stop{background:var(--sea);color:#fff;border-radius:18px;padding:22px 18px;margin-block:6px 16px}#stop .dom{color:var(--sand)}#stop p{margin-block:8px 16px}#stop h3{font-size:30px}
 @media(min-width:820px){#tlist{display:grid;grid-template-columns:1fr 1fr;column-gap:48px}}
 </style>
-<section id="v-tours" hidden><div class="w sec"><div id="tpick"><h2>كم معك من الوقت؟</h2><div class="chips" id="mins"></div><div id="tlist"></div></div><div id="trun" hidden></div></div></section>
+<section id="v-tours" hidden><div class="w sec"><div id="tpick"><style>.film{display:block;background:#052930;color:#fff;border-radius:16px;padding:16px;text-decoration:none}.film span{display:block;color:#b9d3d6}.film small{color:#f3d7a0;font-size:18px}#films{display:grid;gap:10px;margin-block:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}.tvb{background:var(--soft);border-radius:16px;padding:18px;margin-block:18px 28px}.tvb b{direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere;font-size:24px;color:var(--link)}.tvb .btn{margin-top:10px}</style>
+<h2>رحلات مصوّرة</h2><p style="color:var(--dim)">تطير الكاميرا وحدها فوق الأرض الحيّة، وأنت تشاهد.</p><div id="films"></div><div class="tvb"><h3>جوالك مقود الأرض</h3><p>افتح هذا العنوان على التلفاز أو الحاسوب، ثم صوّر الرمز الظاهر بجوالك، فتدور الأرض على الشاشة بإصبعك.</p><b id="tv"></b><br><button class="btn" id="tvc">انسخ العنوان</button></div><h2>كم معك من الوقت؟</h2><div class="chips" id="mins"></div><div id="tlist"></div></div><div id="trun" hidden></div></div></section>
 
 <style>
 .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-block:14px 22px}.nums div{background:var(--soft);border-radius:14px;padding:12px;line-height:1.2}.nums b{display:block;font-size:42px;line-height:1;color:var(--link)}
@@ -102,7 +112,7 @@ dialog label{display:block;margin-block:14px 4px;font-weight:600}#atime{font-siz
 <a href="#tours"><svg class="i" viewBox="0 0 24 24"><path d="M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4M8 18h8a3.5 3.5 0 0 0 0-7H8a3 3 0 0 1 0-6h7"/></svg>الجولات</a>
 <a href="#log"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M8 8h7M8 12h7"/></svg>دفتري</a></div></nav>
 <dialog id="adlg" aria-labelledby="ah"><h2 id="ah">التنبيه اليومي</h2><p>في الوقت الذي تختاره كل يوم يظهر لك: «هل تريد أن تأخذ جولة؟»</p><label for="atime">الوقت</label><input class="in" id="atime" type="time"><div id="aweb"><p style="color:var(--dim)">ليصلك والتطبيق مغلق، أضفه إلى تقويم هاتفك، واختر واحدًا:</p><div class="acts"><a class="btn" id="gcal" target="_blank" rel="noopener">تقويم Google</a><button class="btn q" id="ics" hidden>ملف لأي تقويم</button></div></div><p id="amsg" style="color:var(--dim)"></p><div class="acts"><button class="btn" id="asave">احفظ الوقت</button><button class="btn q" id="aoff">أوقف التنبيه</button><button class="btn q" id="aclose">إغلاق</button></div></dialog>
-<div id="toast" role="status" hidden></div>
+<div id="plunge"></div><div id="toast" role="status" hidden></div>
 
-<script src="lib/d3-array.min.js"></script><script src="lib/d3-geo.min.js"></script><script src="lib/topojson-client.min.js"></script><script src="data.js?v=4"></script><script src="app.js?v=4"></script>
+<script src="lib/d3-array.min.js"></script><script src="lib/d3-geo.min.js"></script><script src="lib/topojson-client.min.js"></script><script src="data.js?v=5"></script><script src="app.js?v=5"></script>
 </body></html>

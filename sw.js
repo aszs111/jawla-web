@@ -1,5 +1,5 @@
 // يعمل دون إنترنت: الشبكة أولًا ليصل التحديث، ثم النسخة المحفوظة عند الانقطاع
-const C='jawla-4';
+const C='jawla-5';
 const F=['./','app.js','data.js','manifest.webmanifest','icons/192.png','lib/d3-array.min.js','lib/d3-geo.min.js','lib/topojson-client.min.js','lib/land.json',...['arabic','latin'].flatMap(s=>[400,600,700].map(w=>`fonts/markazi-text-${s}-${w}-normal.woff2`))];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('jawla-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

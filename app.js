@@ -9,6 +9,7 @@ const norm=s=>s.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').repl
 const S=Object.assign({seen:{},fav:{},places:[],toured:{},notes:[],alert:'',asked:'',cur:'istanbul',free:null,kind:'',cat:'',mins:0,run:null,draft:''},read());
 function read(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+const RC=(/^#rc-([A-HJ-NP-Z2-9]{8})$/.exec(location.hash)||[])[1]&&/^\/jawla\//.test(location.pathname)?location.hash.slice(4):null;
 const native=window.JawlaApp||null; // جسر تطبيق أندرويد
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 let tt;function toast(msg,label,fn){$('toast').textContent=msg;if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();$('toast').hidden=true};$('toast').append(b)}$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,label?6000:2600)}
@@ -16,7 +17,7 @@ const site=id=>SITES.find(s=>s.id===id);
 const chips=(el,items,cur,on)=>{el.innerHTML=items.map(([v,t])=>`<button data-v="${v}" aria-pressed="${String(v)===String(cur)}">${t}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b)on(b.dataset.v)}};
 
 /* ---------- الكرة ---------- */
-const cv=$('globe'),cx=cv.getContext('2d');let land=null,W=0,zoom=1,anim=0;
+const cv=$('globe'),cx=cv.getContext('2d');let land=null,W=0,zoom=1,anim=0,maxZ=6;
 const proj=d3.geoOrthographic().clipAngle(90).precision(.5),path=d3.geoPath(proj,cx);
 const here=()=>S.free||PLACES.find(p=>p.id===S.cur)||PLACES[0];
 const shown=()=>PLACES.filter(p=>!S.kind||p.kind===S.kind);
@@ -31,29 +32,34 @@ function draw(){if(!W)return;const R=W/2-3,p=here(),s=sun();proj.translate([W/2,
  for(const q of shown())if(vis(q)){const[x,y]=proj([q.lon,q.lat]);cx.beginPath();cx.arc(x,y,5,0,7);cx.fillStyle='#fff';cx.fill();cx.strokeStyle='#084753';cx.lineWidth=2;cx.stroke()}
  if(vis(p)){const[x,y]=proj([p.lon,p.lat]);cx.beginPath();cx.moveTo(x,y);cx.bezierCurveTo(x-22,y-24,x-15,y-44,x,y-44);cx.bezierCurveTo(x+15,y-44,x+22,y-24,x,y);cx.fillStyle='#ff6847';cx.fill();cx.strokeStyle='#5a1505';cx.lineWidth=1.5;cx.stroke();cx.beginPath();cx.arc(x,y-29,6,0,7);cx.fillStyle='#fff';cx.fill();
   cx.font='700 23px Markazi';cx.textAlign='center';cx.direction='rtl';cx.lineWidth=5;cx.lineJoin='round';cx.strokeStyle='#052930';const m=cx.measureText(p.name).width/2+6,tx=Math.max(m,Math.min(W-m,x));cx.strokeText(p.name,tx,y+24);cx.fillStyle='#fff';cx.fillText(p.name,tx,y+24)}
- cx.restore()}
+ cx.restore();if(RC)steer()}
 const ro=new ResizeObserver(()=>{const w=cv.clientWidth;if(!w)return;const d=Math.min(devicePixelRatio||1,2.5);W=w;cv.width=cv.height=Math.round(w*d);cx.setTransform(cv.width/w,0,0,cv.width/w,0,0);draw()});ro.observe(cv);
-function fly(p){cancelAnimationFrame(anim);if(p.lat===undefined)return draw();const a=proj.rotate(),b=[-p.lon,-Math.max(-60,Math.min(60,p.lat-6))],dl=((b[0]-a[0])%360+540)%360-180,t0=performance.now(),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function fly(p){cancelAnimationFrame(anim);if(p.lat===undefined)return draw();const a=proj.rotate(),b=[-p.lon,-Math.max(-85,Math.min(85,p.lat-(RC?0:6)))],dl=((b[0]-a[0])%360+540)%360-180,t0=performance.now(),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
  if(still){proj.rotate([b[0],b[1]]);return draw()}
  const f=t=>{const k=Math.min(1,Math.max(0,t-t0)/900),e=k<.5?4*k**3:1-((2-2*k)**3)/2;proj.rotate([a[0]+dl*e,a[1]+(b[1]-a[1])*e]);draw();if(k<1)anim=requestAnimationFrame(f)};anim=requestAnimationFrame(f)}
 let dn=null;
-cv.onpointerdown=e=>{cancelAnimationFrame(anim);dn={x:e.offsetX,y:e.offsetY,r:proj.rotate(),m:0};cv.setPointerCapture(e.pointerId)};
+const fingers=new Map();let pinch=null;const gap=()=>{const[a,b]=[...fingers.values()];return Math.max(20,Math.hypot(a[0]-b[0],a[1]-b[1]))};
+cv.addEventListener('pointerdown',e=>{fingers.set(e.pointerId,[e.offsetX,e.offsetY]);if(fingers.size===2){pinch={d:gap(),z:zoom};dn=null}});
+cv.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,[e.offsetX,e.offsetY]);if(pinch&&fingers.size===2){zoom=Math.max(1,Math.min(maxZ,pinch.z*gap()/pinch.d));draw()}});
+for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{fingers.delete(e.pointerId);if(fingers.size<2)pinch=null});
+cv.addEventListener('wheel',e=>{if(!RC&&!e.ctrlKey)return;e.preventDefault();zoom=Math.max(1,Math.min(maxZ,zoom*Math.exp(-e.deltaY/400)));draw()},{passive:false});
+cv.onpointerdown=e=>{if(fingers.size)return;cancelAnimationFrame(anim);dn={x:e.offsetX,y:e.offsetY,r:proj.rotate(),m:0};cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=e=>{if(!dn)return;const dx=e.offsetX-dn.x,dy=e.offsetY-dn.y;if(Math.hypot(dx,dy)>7)dn.m=1;if(dn.m){const k=57.3/proj.scale();proj.rotate([dn.r[0]+dx*k,Math.max(-85,Math.min(85,dn.r[1]-dy*k))]);draw()}};
 cv.onpointercancel=()=>dn=null;
 cv.onpointerup=e=>{const d=dn;dn=null;if(!d||d.m)return;const xy=[e.offsetX,e.offsetY];if(Math.hypot(xy[0]-W/2,xy[1]-W/2)>W/2-3)return;const c=proj.invert([W/2,W/2]);let best=null,bd=22;
  for(const q of shown()){if(d3.geoDistance([q.lon,q.lat],c)>1.5)continue;const p=proj([q.lon,q.lat]),k=Math.hypot(p[0]-xy[0],p[1]-xy[1]);if(k<bd){bd=k;best=q}}
  if(best)return go(best);const g=proj.invert(xy);if(g&&isFinite(g[0]))freeGo(g[1],g[0])};
 cv.onkeydown=e=>{const m={ArrowLeft:[10,0],ArrowRight:[-10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];if(m){e.preventDefault();const r=proj.rotate();proj.rotate([r[0]+m[0],Math.max(-85,Math.min(85,r[1]+m[1]))]);draw()}};
-$('zin').onclick=()=>{zoom=Math.min(6,zoom*1.5);draw()};$('zout').onclick=()=>{zoom=Math.max(1,zoom/1.5);draw()};
+$('zin').onclick=()=>{zoom=Math.min(maxZ,zoom*1.5);draw()};$('zout').onclick=()=>{zoom=Math.max(1,zoom/1.5);draw()};
 function freeGo(lat,lon){const on=land&&d3.geoContains(land,[lon,lat]);S.free={id:'f'+lat.toFixed(2)+','+lon.toFixed(2),name:on?'نقطة على اليابسة':'نقطة في البحر',land:`${Math.abs(lat).toFixed(2)}° ${lat<0?'جنوبًا':'شمالًا'}، ${Math.abs(lon).toFixed(2)}° ${lon<0?'غربًا':'شرقًا'}`,lat,lon,blurb:on?'لا نعرف ما هنا، وهذا أجمل ما فيها. ابدأ بصورة القمر الصناعي أو بالتضاريس.':'ماء من كل جهة. جرّب السفن والرياح لترى ما يمر من هنا.'};save();card();draw()}
-function go(p){if(!PLACES.includes(p))S.free=p;else{S.free=null;S.cur=p.id}save();card();fly(p)}
+function go(p){if(!PLACES.includes(p))S.free=p;else{S.free=null;S.cur=p.id}save();card();if(RC&&p.lat!==undefined){tell({name:p.name});zoom=Math.min(maxZ,16000000/Math.max(6000,height(p)))}fly(p)}
 function lensUrls(p){return p.lat===undefined?'':LENSES.filter(l=>!(l[0]==='gmaps'&&p.name==='نقطة في البحر')).map(([id,t,d,u])=>`<a href="${esc(u(p.lat,p.lon,p.z))}" data-s="${id}" target="_blank" rel="noopener">${svg(d)}${t}</a>`).join('')}
 const nameUrls=p=>NAMED.map(([id,t,d,u])=>`<a href="${esc(u(encodeURIComponent(p.q||p.name)))}" ${id?`data-s="${id}"`:''} target="_blank" rel="noopener">${svg(d)}${t}</a>`).join('');
 function card(){const p=here(),at=p.lat!==undefined,s=sun(),day=at&&d3.geoDistance([p.lon,p.lat],s)<Math.PI/2,kept=S.places.some(q=>q.id===p.id);
  const time=p.tz?new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZone:p.tz,weekday:'long',hour:'numeric',minute:'2-digit'}).format(new Date()):'';
- $('card').innerHTML=`<h2>${esc(p.name)}</h2><div class="meta"><span>${esc(p.land)}</span>${time?`<span>${time}</span>`:''}${at?`<span>${day?'الشمس فوق أفقه الآن':'الليل عنده الآن'}</span>`:''}</div><p class="b">${esc(p.blurb)}</p><div class="acts"><button class="btn" id="rnd">فاجئني بمكان</button><button class="btn q" id="keep">${kept?'محفوظ في دفتري':'احفظ المكان'}</button></div>`;
- $('lh').textContent='بمَ تنظر إلى '+p.name+'؟';$('lens').innerHTML=lensUrls(p);$('lens').hidden=$('ls').hidden=!at;const anon=/^f/.test(p.id);$('named').innerHTML=anon?'':nameUrls(p);$('nh').hidden=anon;$('nh').textContent='ابحث عن «'+p.name+'» في';
- $('rnd').onclick=surprise;$('keep').onclick=()=>{const i=S.places.findIndex(q=>q.id===p.id);i<0?S.places.unshift({...p}):S.places.splice(i,1);save();card();toast(i<0?'حُفظ المكان في دفترك':'أزيل المكان من دفترك')}}
+ $('card').innerHTML=`<h2>${esc(p.name)}</h2><div class="meta"><span>${esc(p.land)}</span>${time?`<span>${time}</span>`:''}${at?`<span>${day?'الشمس فوق أفقه الآن':'الليل عنده الآن'}</span>`:''}</div><p class="b">${esc(p.blurb)}</p><div class="acts"><button class="btn" id="rnd">فاجئني</button>${at?'<button class="btn q" id="down">اهبط إليه</button>':''}<button class="btn q" id="keep">${kept?'محفوظ':'احفظ'}</button></div>`;
+ $('lh').textContent='بمَ تنظر إلى '+p.name+'؟';$('lens').innerHTML=lensUrls(p);$('lens').hidden=$('ls').hidden=!at;const anon=/^f/.test(p.id);$('named').innerHTML=anon?'':nameUrls(p);$('nh').hidden=anon;$('nh').textContent='ابحث عن «'+p.name+'» في';eye(p,at);
+ $('rnd').onclick=surprise;if(at)$('down').onclick=()=>$('ego').click();$('keep').onclick=()=>{const i=S.places.findIndex(q=>q.id===p.id);i<0?S.places.unshift({...p}):S.places.splice(i,1);save();card();toast(i<0?'حُفظ المكان في دفترك':'أزيل المكان من دفترك')}}
 function surprise(){const c=here();go(pick(shown().filter(p=>p.id!==c.id)))}
 function kinds(){chips($('kinds'),[['','الكل'],...Object.entries(KINDS)],S.kind,v=>{S.kind=v;save();kinds();draw()})}
 /* ---------- البحث عن أي اسم ---------- */
@@ -90,6 +96,30 @@ $('q').onkeydown=async e=>{if(e.key==='Escape')$('hits').hidden=true;if(e.key!==
 // كل فتح لموقع يُحسب زيارة
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-s]');if(a){S.seen[a.dataset.s]=today();save();setTimeout(()=>{sites();log()},50)}});
 
+/* ---------- راقب الأرض: الهبوط والرحلات والمقود ---------- */
+const EYE=/^\/jawla\//.test(location.pathname)?location.origin:'http://77.216.214.206:4173';
+const eyeUrl=(q,lat=24,lon=45,l='')=>`${EYE}/?lang=ar&welcome=0&embed=1&${new URLSearchParams(q)}#lat=${f4(lat)}&lon=${f4(lon)}&alt=16000000&heading=0&pitch=-90&v=2&l=${l}`;
+const height=p=>/^c/.test(p.id)&&p.land==='دولة'?1500000:p.kind==='sea'?120000:p.kind==='nature'?40000:/^f/.test(p.id)?60000:5000;
+const diveUrl=(p,l,alt)=>eyeUrl({jw:'dive',n:p.name,lat:f4(p.lat),lon:f4(p.lon),alt:alt||height(p)},p.lat,p.lon,l);
+function eye(p,at){$('eye').hidden=!at;if(!at)return;$('eh').textContent='اهبط إلى '+p.name;$('ego').href=diveUrl(p,'');$('efl').href=diveUrl(p,'f',260000);$('equ').href=diveUrl(p,'e',2600000);$('esa').href=diveUrl(p,'s',14000000)}
+// الكرة تندفع نحو المكان ثم يغمر لون البحر الشاشة، وباللون نفسه تبدأ الصفحة الأخرى
+let diving=0;
+const surface=()=>{diving=0;$('plunge').className='';zoom=1;draw()};
+$('eye').addEventListener('click',e=>{const a=e.target.closest('a');if(!a||window.claude||e.ctrlKey||e.metaKey||matchMedia('(prefers-reduced-motion:reduce)').matches)return;e.preventDefault();if(diving)return;diving=1;const p=here(),r=proj.rotate(),t0=performance.now(),dl=((-p.lon-r[0])%360+540)%360-180;scrollTo({top:0});$('plunge').className='on';
+ const f=t=>{if(!diving)return;const k=Math.min(1,Math.max(0,t-t0)/1300);proj.rotate([r[0]+dl*Math.min(1,k*1.6),r[1]+(-p.lat-r[1])*Math.min(1,k*1.6)]);zoom=Math.exp(k*k*4);draw();if(k<1)return requestAnimationFrame(f);location.href=a.href;setTimeout(surface,2500)};requestAnimationFrame(f)});
+addEventListener('pageshow',e=>{if(e.persisted)surface()});
+const FILMS=[['pulse','نبض الأرض الآن','طائرات لندن والخليج، وزلازل اليابان، ثم أقمار فوق رأسك.',4,'f'],['cities','حواضر الحضارة','من قرطبة إلى سمرقند مرورًا بفاس والقاهرة ودمشق وبغداد.',6,''],['extremes','أطراف الأرض','من قمة إيفرست إلى البحر الميت والأخدود العظيم والربع الخالي.',5,'']];
+function films(){const m=S.places.filter(p=>p.lat!==undefined).slice(0,15),a=[...FILMS.map(([t,n,d,c,l])=>[eyeUrl({jw:'tour',t},24,45,l),n,d,c])];
+ if(m.length>1)a.unshift([eyeUrl({jw:'tour',t:'mine',p:JSON.stringify(m.map(p=>[p.name,f4(p.lat),f4(p.lon)]))},m[0].lat,m[0].lon),'رحلة أماكني','تطير بك فوق الأماكن التي حفظتها في دفترك.',m.length]);
+ $('films').innerHTML=a.map(([u,n,d,c])=>`<a class="film" href="${esc(u)}" target="${open_?'_self':'_blank'}" rel="noopener"><h3>${n}</h3><span>${d}</span><small>${c} محطات</small></a>`).join('')+(m.length>1?'':'<p>احفظ مكانين من الكرة، فتظهر هنا رحلة خاصة بأماكنك.</p>');$('tv').textContent=EYE.replace('http://','')+'/tv'}
+$('tvc').onclick=async()=>{try{await navigator.clipboard.writeText(EYE+'/tv');toast('نُسخ العنوان')}catch{toast('اكتب العنوان كما هو في متصفح الشاشة')}};
+// المقود: ما تنظر إليه هنا تعرضه الشاشة الكبيرة
+let steerT=0,busy=false,queue=null,pitch=-90,lost=false;
+function tell(m){queue={...queue,...m,id:Date.now()};pump()}
+async function pump(){if(busy||!queue||lost)return;busy=true;const m=queue;queue=null;try{const x=await fetch('/jawla-link/'+RC,{method:'POST',body:JSON.stringify(m)});if(x.status===410){lost=true;$('rcs').textContent='انقطعت الشاشة. صوّر الرمز الظاهر عليها من جديد.'}else if(x.ok)$('rcs').textContent='حرّك الكرة، وانظر إلى الشاشة الكبيرة'}catch{$('rcs').textContent='الاتصال ضعيف، نعيد المحاولة…'}await new Promise(r=>setTimeout(r,70));busy=false;pump()}
+function steer(){if(!W)return;const[a,b]=proj.rotate(),k=[((-a+540)%360+360)%360-180,Math.max(-89,Math.min(89,-b)),16000000/zoom];const sig=k.map(x=>x.toFixed(5)).join()+pitch;if(sig===steerT)return;steerT=sig;tell({lat:k[1],lon:k[0],alt:k[2],pitch})}
+function remote(){document.body.classList.add('rc');maxZ=20000;$('rcbar').hidden=false;$('rctools').hidden=false;$('rctools').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);tell({layer:b.dataset.l,on})};$('tilt').oninput=()=>{pitch=-90+Number($('tilt').value);steer()};$('rcx').onclick=()=>{tell({bye:true});setTimeout(()=>location.href='./',300)};tell({hello:true})}
+
 /* ---------- المواقع ---------- */
 let open=null;
 function sites(){const q=norm($('sq').value.trim()),n=Object.keys(S.seen).length;$('scount').textContent=n?`زرت ${n} من 30`:'لم تبدأ بعد. افتح أول باب.';
@@ -100,7 +130,7 @@ function sites(){const q=norm($('sq').value.trim()),n=Object.keys(S.seen).length
 $('sq').oninput=sites;$('list').onclick=e=>{const b=e.target.closest('[data-f]');if(b){const k=b.dataset.f;S.fav[k]?delete S.fav[k]:S.fav[k]=1;save();sites()}};
 
 /* ---------- الجولات ---------- */
-function tours(){const r=S.run&&TOURS.find(t=>t.id===S.run.id);$('tpick').hidden=!!r;$('trun').hidden=!r;
+function tours(){films();const r=S.run&&TOURS.find(t=>t.id===S.run.id);$('tpick').hidden=!!r;$('trun').hidden=!r;
  if(!r){chips($('mins'),[[0,'أي وقت'],[5,'5 دقائق'],[15,'15 دقيقة'],[20,'20 دقيقة']],S.mins,v=>{S.mins=+v;save();tours()});
   $('tlist').innerHTML=TOURS.filter(t=>!S.mins||t.min===S.mins).map(t=>`<button class="tour" data-t="${t.id}"><b>${t.min}<small>دقيقة</small></b><span><h3>${t.name}</h3>${t.desc}<br><span style="color:var(--dim)">${t.stops.length} محطات${S.toured[t.id]?'، أتممتها':''}</span></span></button>`).join('');return}
  const n=r.stops.length,i=S.run.i;
@@ -148,16 +178,18 @@ if(!native&&window.claude?.use)claude.use('downloads').then(dl=>dl&&icsOn(data=>
 if(open_){icsOn(t=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.download='jawla-daily.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)});
  navigator.serviceWorker?.register('sw.js').catch(()=>{});
  // التثبيت على الشاشة الرئيسية
- let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('inst').hidden=false});addEventListener('appinstalled',()=>$('inst').hidden=true);
- $('inst').onclick=async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;$('inst').hidden=true}}
+ let ev=null;if($('inst'))addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('inst').hidden=false});addEventListener('appinstalled',()=>{if($('inst'))$('inst').hidden=true});
+ if($('inst'))$('inst').onclick=async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;$('inst').hidden=true}}
 
 /* ---------- التنقل والبدء ---------- */
+const landOk=fetch('lib/land.json').then(r=>r.json()).then(j=>{land=topojson.feature(j,j.objects.land);draw()}).catch(()=>toast('تعذّر تحميل اليابسة. أعد فتح الصفحة'));
 const VIEWS=['map','sites','tours','log'];
-function show(){let h=location.hash.slice(1);if(h==='now'){history.replaceState(null,'','#map');h='map';setTimeout(take,300)}const v=VIEWS.includes(h)?h:'map';for(const x of VIEWS)$('v-'+x).hidden=x!==v;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(v==='log')log();if(v==='sites')sites();if(v==='tours')tours()}
+const landed=t=>{const m=/^at=(-?[\d.]{1,9}),(-?[\d.]{1,9})$/.exec(t);return m&&Math.abs(+m[1])<=90&&Math.abs(+m[2])<=180?[+m[1],+m[2]]:null};
+function show(){let h=location.hash.slice(1);const at=landed(h);if(at){history.replaceState(null,'','#map');h='map';landOk.then(()=>{const q=PLACES.find(p=>Math.hypot(p.lat-at[0],p.lon-at[1])<.08);if(q)return go(q);freeGo(...at);fly(S.free);toast('وصلت من «راقب الأرض». واصل جولتك من هنا');gazette().then(g=>{let b=null,bd=.35;for(const c of g.rows){const d=Math.hypot(c[2]-at[0],(c[3]-at[1])*Math.cos(at[0]*Math.PI/180));if(d<bd){bd=d;b=c}}if(b&&S.free&&S.free.lat===at[0]){S.free={...S.free,name:(bd<.06?'':'قرب ')+(b[1].split('|')[0]||b[0]),land:land_(b[4]),tz:g.tz[b[5]],blurb:'المكان الذي كنت تنظر إليه في «راقب الأرض».'};save();card();draw()}}).catch(()=>{})})}if(h==='now'){history.replaceState(null,'','#map');h='map';setTimeout(take,300)}const v=VIEWS.includes(h)?h:'map';for(const x of VIEWS)$('v-'+x).hidden=x!==v;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(v==='log')log();if(v==='sites')sites();if(v==='tours')tours()}
 addEventListener('hashchange',()=>{show();scrollTo(0,0)});
 $('ntext').value=S.draft;kinds();card();const p0=here();proj.rotate([-p0.lon,-Math.max(-60,Math.min(60,p0.lat-6))]);show();bell();check();
+if(RC)remote();
 setInterval(()=>{check();if(!$('v-map').hidden&&!dn){draw();const t=$('card').querySelector('.meta');if(t&&document.activeElement?.closest?.('#card')==null)card()}},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 Promise.all([400,600,700].map(w=>document.fonts.load(w+' 20px Markazi','جولة'))).then(draw).catch(()=>{});
-fetch('lib/land.json').then(r=>r.json()).then(j=>{land=topojson.feature(j,j.objects.land);draw()}).catch(()=>toast('تعذّر تحميل اليابسة. أعد فتح الصفحة'));
 }
