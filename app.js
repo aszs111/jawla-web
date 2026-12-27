@@ -74,9 +74,9 @@ async function wiki(t){const l=/[\u0600-\u06ff]/.test(t)?'ar':'en',j=await J(`ht
  const ps=(j.query?.pages||[]).sort((a,b)=>a.index-b.index).filter(p=>p.pageprops?.wikibase_item&&!/توضيح|^قائمة|disambiguation|^List of/.test(p.title));if(!ps.length)return[];
  const w=await J('https://www.wikidata.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=coordinates&colimit=max&titles='+ps.map(p=>p.pageprops.wikibase_item).join('%7C')),at={};
  for(const p of w.query?.pages||[]){const c=p.coordinates?.find(c=>(c.globe||'earth')==='earth');if(c)at[p.title]=c}
- return ps.filter(p=>at[p.pageprops.wikibase_item]).map(p=>{const c=at[p.pageprops.wikibase_item];return{id:'w'+p.pageid+l,name:p.title,land:'من ويكيبيديا',lat:c.lat,lon:c.lon,blurb:p.description||'مكان له صفحة في ويكيبيديا.'}})}
+ return ps.filter(p=>at[p.pageprops.wikibase_item]).map(p=>{const c=at[p.pageprops.wikibase_item];return{id:'w'+p.pageid+l,name:p.title,land:p.description||'من ويكيبيديا',lat:c.lat,lon:c.lon,blurb:'موضعه من ويكيبيديا. اقرأ عنه من زر ويكيبيديا في الأسفل.'}})}
 const byName=t=>({id:'n'+t,name:t,q:t,land:'بحث بالاسم',blurb:'لا نعرف له موضعًا على الكرة، لكن يمكنك أن تجول فيه بالاسم عبر هذه المواقع.'});
-function merge(list,v){const o=[];for(const p of list)if(!o.some(q=>flat(q.name)===flat(p.name)&&Math.hypot(q.lat-p.lat,q.lon-p.lon)<.3))o.push(p);const k=p=>{if(p.s===.5)return .5;const n=flat(p.name);return n===v?0:n==='ال'+v?1:2};return o.map((p,i)=>[k(p),i,p]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).slice(0,9)}
+function merge(list,v){const o=[];for(const p of list)if(!o.some(q=>flat(q.name)===flat(p.name)&&Math.hypot(q.lat-p.lat,q.lon-p.lon)<.3))o.push(p);const k=p=>{if(p.s===.5)return .5;const n=flat(p.name);return n===v?0:n==='ال'+v?1:/^(معركة|غزوة|حصار|مذبحة) /.test(p.name)?3:2};return o.map((p,i)=>[k(p),i,p]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).slice(0,9)}
 function paint(t,busy){$('hits').hidden=!t;if(!t)return;$('hits').innerHTML=hits.map((p,i)=>`<button data-i="${i}"><b>${esc(p.name)}</b> <span>${esc(p.land)}</span></button>`).join('')+(busy?'<p>يبحث في العالم…</p>':'')+`<button data-i="n">جُل في «${esc(t)}» بالاسم</button>`}
 function find(){const t=$('q').value.trim(),v=flat(t),n=++seq;clearTimeout(wait);if(!v){hits=[];paint('');return pend=null}
  const cur=PLACES.filter(p=>flat(p.name+' '+p.land).includes(v)).slice(0,4);hits=merge(cur,v);paint(t,true);
@@ -86,7 +86,7 @@ function find(){const t=$('q').value.trim(),v=flat(t),n=++seq;clearTimeout(wait)
 function choose(i){const t=$('q').value.trim();if(!t)return;const p=hits[i]||byName(t);$('q').value='';seq++;clearTimeout(wait);hits=[];paint('');$('q').blur();go(p.id&&PLACES.find(q=>q.id===p.id)||p)}
 $('q').oninput=find;$('q').onfocus=()=>gazette().catch(()=>{});
 $('hits').onclick=e=>{const b=e.target.closest('[data-i]');if(b)choose(b.dataset.i)};
-$('q').onkeydown=async e=>{if(e.key==='Escape')$('hits').hidden=true;if(e.key!=='Enter')return;const v=flat($('q').value);if(hits[0]&&flat(hits[0].name)===v)return choose(0);const n=seq;await pend;if(n===seq)choose(0)};
+$('q').onkeydown=async e=>{if(e.key==='Escape')$('hits').hidden=true;if(e.key!=='Enter')return;const v=flat($('q').value);const n=seq;await pend;if(n!==seq)return;const same=hits.filter(p=>flat(p.name)===v);if(!hits.length||same.length===1)choose(hits.indexOf(same[0]));else $('q').blur()};
 // كل فتح لموقع يُحسب زيارة
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-s]');if(a){S.seen[a.dataset.s]=today();save();setTimeout(()=>{sites();log()},50)}});
 
