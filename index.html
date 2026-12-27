@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>جولة</title>
+<meta name="claude:search" content="تطبيق عربي للتجول والاكتشاف: كرة أرضية تُدار باللمس، ولكل مكان روابط مباشرة إلى طائراته وسفنه ورياحه وصوره وتضاريسه. فيه دليل من ثلاثين موقعًا، وجولات موجهة بحسب الوقت، ودفتر اكتشافات، وتنبيه يومي. يشبه أطلسًا تفاعليًا بألوان البحر والرمل والمرجان.">
+<meta name="description" content="جُل في العالم من مكانك: كرة أرضية تفاعلية وثلاثون موقعًا وجولات موجهة.">
+<meta property="og:title" content="جولة"><meta property="og:description" content="جُل في العالم من مكانك: كرة أرضية تفاعلية وثلاثون موقعًا وجولات موجهة."><meta property="og:image" content="https://aszs111.github.io/jawla-web/icons/512.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/192.png"><link rel="apple-touch-icon" href="icons/192.png"><meta name="theme-color" content="#0b5d6b">
+<style>
+@font-face{font-family:Markazi;font-weight:400;src:url(fonts/markazi-text-latin-400-normal.woff2)}
+@font-face{font-family:Markazi;font-weight:600;src:url(fonts/markazi-text-latin-600-normal.woff2)}
+@font-face{font-family:Markazi;font-weight:700;src:url(fonts/markazi-text-latin-700-normal.woff2)}
+@font-face{font-family:Markazi;font-weight:400;src:url(fonts/markazi-text-arabic-400-normal.woff2);unicode-range:U+600-6FF,U+750-77F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF,U+AB,U+BB}
+@font-face{font-family:Markazi;font-weight:600;src:url(fonts/markazi-text-arabic-600-normal.woff2);unicode-range:U+600-6FF,U+750-77F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF,U+AB,U+BB}
+@font-face{font-family:Markazi;font-weight:700;src:url(fonts/markazi-text-arabic-700-normal.woff2);unicode-range:U+600-6FF,U+750-77F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF,U+AB,U+BB}
+:root{color-scheme:light dark;--sea:light-dark(#0b5d6b,#073740);--deep:light-dark(#084753,#052930);--sand:#f3d7a0;--coral:#ff6847;--bg:light-dark(#fff,#0a2126);--ink:light-dark(#0b2b32,#eaf4f3);--dim:light-dark(#48666c,#a3bfc2);--soft:light-dark(#fbf0d9,#12343b);--line:light-dark(#d5dfe0,#25474e);--link:light-dark(#0b5d6b,#8fdbe2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 20px/1.45 Markazi,"Noto Naskh Arabic",serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,p{margin:0}h1{font-size:40px;line-height:1.05}h2{font-size:34px;line-height:1.1}h3{font-size:24px;line-height:1.2}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+a{color:var(--link)}.w{max-width:1100px;margin:auto;padding-inline:18px}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.btn{min-height:46px;padding:4px 20px;border-radius:12px;font-weight:700;background:var(--coral);color:#2b0b03;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.q{background:none;color:inherit;border:1.5px solid currentColor;font-weight:600}
+.in{width:100%;min-height:48px;padding:6px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-block:12px;scrollbar-width:none}.chips button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line)}
+.chips [aria-pressed=true]{background:var(--sea);color:#fff;border-color:var(--sea)}
+.dom{direction:ltr;unicode-bidi:isolate;color:var(--dim);font-size:17px;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--sea);color:#fff;padding-block:14px 10px}header .w{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#bell{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:22px;background:var(--deep);color:#fff;font-size:18px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#ask{background:var(--coral);color:#2b0b03}#ask .w{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:12px}#ask h3{flex:1 1 220px}
+#ask .btn{background:#2b0b03;color:#fff}#ask .btn.q{background:none;color:#2b0b03}
+</style>
+<header><div class="w"><h1>جولة</h1><button id="bell"><svg class="i" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7M10 20h4"/></svg><span id="belltxt">التنبيه اليومي</span></button></div></header>
+<div id="ask" hidden><div class="w"><h3>هل تريد أن تأخذ جولة؟</h3><button class="btn" id="askyes">نعم، خذني</button><button class="btn q" id="askno">لاحقًا</button></div></div>
+
+<main>
+<style>
+.stage{background:var(--sea);color:#fff;padding-bottom:26px}.stage .w{display:grid;gap:10px 40px}
+#globe{display:block;width:100%;max-width:520px;margin:auto;aspect-ratio:1;touch-action:pan-y;cursor:grab;border-radius:50%}
+.gl{position:relative}.zoom{position:absolute;left:0;bottom:4px;display:grid;gap:8px}.zoom button{width:46px;height:46px;border-radius:50%;background:var(--deep);color:#fff;font-size:28px;line-height:1}
+.find{position:relative;padding-top:4px}.find .in{border-color:transparent}#hits{position:absolute;z-index:5;inset-inline:0;top:56px;background:var(--bg);color:var(--ink);border-radius:12px;box-shadow:0 10px 30px #0006;overflow:hidden}
+#hits button{display:block;width:100%;text-align:start;min-height:46px;padding:4px 14px;border-bottom:1px solid var(--line)}
+#card h2{font-size:38px}#card .meta{color:var(--sand);display:flex;flex-wrap:wrap;gap:0 16px}#card p.b{margin-block:6px 14px;max-width:34em}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.stage .chips button{border-color:#ffffff66}.stage .chips [aria-pressed=true]{background:var(--sand);color:#3a2600;border-color:var(--sand)}
+.lens{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px;padding-block:14px 30px}
+.lens a{display:flex;align-items:center;gap:10px;min-height:62px;padding:8px 12px;border-radius:14px;background:var(--soft);color:var(--ink);text-decoration:none;font-weight:600;line-height:1.15}.lens svg{color:var(--coral);width:28px;height:28px}
+.sec{padding-top:26px}
+@media(min-width:820px){.stage .w{grid-template-columns:1fr 1fr;align-items:center}.gl{grid-row:1/4;grid-column:2}.find{align-self:end}#card{align-self:start}}
+</style>
+<section id="v-map"><div class="stage"><div class="w">
+<div class="find"><input class="in" id="q" type="search" placeholder="ابحث عن مكان، أو اضغط على الكرة" aria-label="ابحث عن مكان" autocomplete="off"><div id="hits" hidden></div><div class="chips" id="kinds"></div></div>
+<div class="gl"><canvas id="globe" tabindex="0" role="img" aria-label="كرة أرضية تفاعلية، حرّكها بالأسهم أو باللمس"></canvas><div class="zoom"><button id="zin" aria-label="تقريب">+</button><button id="zout" aria-label="إبعاد">−</button></div></div>
+<div id="card"></div></div></div>
+<div class="w sec"><h2 id="lh"></h2><p style="color:var(--dim)">كل زر يفتح الموقع على هذا المكان نفسه.</p><div class="lens" id="lens"></div></div></section>
+
+<style>
+.site{border-top:1.5px solid var(--line);padding-block:14px}.site .top{display:grid;grid-template-columns:1fr auto auto;gap:4px 8px;align-items:center}
+.ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:var(--dim)}.ic[aria-pressed=true]{color:var(--coral)}.ic[aria-pressed=true] path{fill:currentColor}
+.site .seen{color:var(--link);font-size:17px}.site ol{margin:10px 0 12px;padding-inline-start:26px;display:grid;gap:6px}.site details{margin-top:4px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--link)}summary::before{content:"＋";margin-inline-end:8px}details[open]>summary::before{content:"－"}
+@media(min-width:820px){#list{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;align-items:start}}
+</style>
+<section id="v-sites" hidden><div class="w sec"><h2>ثلاثون بابًا للاكتشاف</h2><p id="scount" style="color:var(--dim);margin-bottom:12px"></p><input class="in" id="sq" type="search" placeholder="ابحث في المواقع" aria-label="ابحث في المواقع"><div class="chips" id="cats"></div><div id="list"></div></div></section>
+
+<style>
+.tour{display:grid;grid-template-columns:74px 1fr;gap:14px;align-items:start;width:100%;text-align:start;padding-block:16px;border-top:1.5px solid var(--line)}
+.tour b{font-size:44px;line-height:.9;color:var(--coral);text-align:center}.tour b small{display:block;font-size:17px;font-weight:400;color:var(--dim)}
+.bar{height:8px;border-radius:4px;background:var(--line);margin-block:14px;overflow:hidden}.bar i{display:block;height:100%;background:var(--coral);transition:width .3s}
+#stop{background:var(--sea);color:#fff;border-radius:18px;padding:22px 18px;margin-block:6px 16px}#stop .dom{color:var(--sand)}#stop p{margin-block:8px 16px}#stop h3{font-size:30px}
+@media(min-width:820px){#tlist{display:grid;grid-template-columns:1fr 1fr;column-gap:48px}}
+</style>
+<section id="v-tours" hidden><div class="w sec"><div id="tpick"><h2>كم معك من الوقت؟</h2><div class="chips" id="mins"></div><div id="tlist"></div></div><div id="trun" hidden></div></div></section>
+
+<style>
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-block:14px 22px}.nums div{background:var(--soft);border-radius:14px;padding:12px;line-height:1.2}.nums b{display:block;font-size:42px;line-height:1;color:var(--link)}
+#nform{display:grid;gap:10px;margin-block:10px 20px}textarea.in{min-height:96px;resize:vertical}
+.note{border-top:1.5px solid var(--line);padding-block:12px;display:grid;grid-template-columns:1fr auto;gap:0 10px}.note p{white-space:pre-wrap;overflow-wrap:anywhere}.note small{font-size:17px;color:var(--dim)}
+.saved{display:flex;flex-wrap:wrap;gap:8px;margin-block:10px 26px}.saved button{min-height:44px;padding:0 16px;border-radius:22px;background:var(--soft)}
+</style>
+<section id="v-log" hidden><div class="w sec"><h2>دفتر اكتشافاتي</h2><div class="nums" id="nums"></div><h3>أماكن حفظتها</h3><div class="saved" id="saved"></div>
+<h3>ماذا اكتشفت اليوم؟</h3><form id="nform"><textarea class="in" id="ntext" aria-label="نص الاكتشاف" placeholder="اكتب شيئًا رأيته أو تعلمته"></textarea><div class="acts"><button class="btn">أضف إلى الدفتر</button><button class="btn q" type="button" id="copy">انسخ الدفتر كله</button></div></form><div id="notes"></div><button class="btn q" id="inst" hidden style="margin-top:16px">ثبّت «جولة» على الشاشة الرئيسية</button><p style="color:var(--dim);font-size:17px;padding-block:14px">الدفتر محفوظ في هذا الجهاز وحده. انسخه إن أردت نقله.</p></div></section>
+</main>
+
+<style>
+nav{position:fixed;z-index:20;inset-inline:0;bottom:0;background:var(--bg);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav a{display:grid;justify-items:center;padding:8px 0 6px;text-decoration:none;color:var(--dim);font-size:18px;line-height:1.1;min-height:60px}nav a[aria-current=page]{color:var(--link);font-weight:700}nav a[aria-current=page] svg{color:var(--coral)}
+dialog{border:0;border-radius:20px;padding:22px;width:min(440px,calc(100vw - 28px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#021418b0}
+dialog label{display:block;margin-block:14px 4px;font-weight:600}#atime{font-size:36px;text-align:center;direction:ltr}dialog .acts{margin-top:16px}dialog .acts .btn{flex:1 1 150px}dialog p{margin-top:8px}
+#toast{position:fixed;z-index:30;bottom:90px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);padding:8px 18px;border-radius:12px;display:flex;gap:14px;align-items:center}#toast button{font-weight:700;text-decoration:underline;min-height:44px}
+</style>
+<nav aria-label="الأقسام"><div>
+<a href="#map"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M4 12h16M12 4c5 5 5 11 0 16M12 4c-5 5-5 11 0 16"/></svg>الكرة</a>
+<a href="#sites"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>المواقع</a>
+<a href="#tours"><svg class="i" viewBox="0 0 24 24"><path d="M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4M8 18h8a3.5 3.5 0 0 0 0-7H8a3 3 0 0 1 0-6h7"/></svg>الجولات</a>
+<a href="#log"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M8 8h7M8 12h7"/></svg>دفتري</a></div></nav>
+<dialog id="adlg" aria-labelledby="ah"><h2 id="ah">التنبيه اليومي</h2><p>في الوقت الذي تختاره كل يوم يظهر لك: «هل تريد أن تأخذ جولة؟»</p><label for="atime">الوقت</label><input class="in" id="atime" type="time"><div id="aweb"><p style="color:var(--dim)">ليصلك والتطبيق مغلق، أضفه إلى تقويم هاتفك، واختر واحدًا:</p><div class="acts"><a class="btn" id="gcal" target="_blank" rel="noopener">تقويم Google</a><button class="btn q" id="ics" hidden>ملف لأي تقويم</button></div></div><p id="amsg" style="color:var(--dim)"></p><div class="acts"><button class="btn" id="asave">احفظ الوقت</button><button class="btn q" id="aoff">أوقف التنبيه</button><button class="btn q" id="aclose">إغلاق</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="lib/d3-array.min.js"></script><script src="lib/d3-geo.min.js"></script><script src="lib/topojson-client.min.js"></script><script src="data.js"></script><script src="app.js"></script>
+</body></html>
