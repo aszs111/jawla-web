@@ -43,7 +43,7 @@ cv.addEventListener('pointerdown',e=>{fingers.set(e.pointerId,[e.offsetX,e.offse
 cv.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,[e.offsetX,e.offsetY]);if(pinch&&fingers.size===2){zoom=Math.max(1,Math.min(maxZ,pinch.z*gap()/pinch.d));draw()}});
 for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{fingers.delete(e.pointerId);if(fingers.size<2)pinch=null});
 cv.addEventListener('wheel',e=>{if(!RC&&!e.ctrlKey)return;e.preventDefault();zoom=Math.max(1,Math.min(maxZ,zoom*Math.exp(-e.deltaY/400)));draw()},{passive:false});
-cv.onpointerdown=e=>{if(fingers.size)return;cancelAnimationFrame(anim);dn={x:e.offsetX,y:e.offsetY,r:proj.rotate(),m:0};cv.setPointerCapture(e.pointerId)};
+cv.onpointerdown=e=>{if(fingers.size>1)return;cancelAnimationFrame(anim);dn={x:e.offsetX,y:e.offsetY,r:proj.rotate(),m:0};cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=e=>{if(!dn)return;const dx=e.offsetX-dn.x,dy=e.offsetY-dn.y;if(Math.hypot(dx,dy)>7)dn.m=1;if(dn.m){const k=57.3/proj.scale();proj.rotate([dn.r[0]+dx*k,Math.max(-85,Math.min(85,dn.r[1]-dy*k))]);draw()}};
 cv.onpointercancel=()=>dn=null;
 cv.onpointerup=e=>{const d=dn;dn=null;if(!d||d.m)return;const xy=[e.offsetX,e.offsetY];if(Math.hypot(xy[0]-W/2,xy[1]-W/2)>W/2-3)return;const c=proj.invert([W/2,W/2]);let best=null,bd=22;

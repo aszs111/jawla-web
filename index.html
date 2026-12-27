@@ -44,7 +44,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <main>
 <style>
 .stage{background:var(--sea);color:#fff;padding-bottom:26px}.stage .w{display:grid;gap:10px 40px}
-#globe{display:block;width:100%;max-width:520px;margin:auto;aspect-ratio:1;touch-action:pan-y;cursor:grab;border-radius:50%}
+#globe{display:block;width:100%;max-width:520px;margin:auto;aspect-ratio:1;touch-action:none;cursor:grab;border-radius:50%}
 .gl{position:relative}.zoom{position:absolute;left:0;bottom:4px;display:grid;gap:8px}.zoom button{width:46px;height:46px;border-radius:50%;background:var(--deep);color:#fff;font-size:28px;line-height:1}
 .find{position:relative;padding-top:4px}.find .in{border-color:transparent}#hits{position:absolute;z-index:5;inset-inline:0;top:56px;background:var(--bg);color:var(--ink);border-radius:12px;box-shadow:0 10px 30px #0006;overflow:hidden}
 #hits{max-height:min(420px,60vh);overflow-y:auto}#hits p{padding:10px 14px;color:var(--dim)}#hits span{color:var(--dim)}#hits button:last-child{color:var(--link);font-weight:600;border:0}#hits button{display:block;width:100%;text-align:start;min-height:46px;padding:4px 14px;border-bottom:1px solid var(--line)}
@@ -114,5 +114,5 @@ dialog label{display:block;margin-block:14px 4px;font-weight:600}#atime{font-siz
 <dialog id="adlg" aria-labelledby="ah"><h2 id="ah">التنبيه اليومي</h2><p>في الوقت الذي تختاره كل يوم يظهر لك: «هل تريد أن تأخذ جولة؟»</p><label for="atime">الوقت</label><input class="in" id="atime" type="time"><div id="aweb"><p style="color:var(--dim)">ليصلك والتطبيق مغلق، أضفه إلى تقويم هاتفك، واختر واحدًا:</p><div class="acts"><a class="btn" id="gcal" target="_blank" rel="noopener">تقويم Google</a><button class="btn q" id="ics" hidden>ملف لأي تقويم</button></div></div><p id="amsg" style="color:var(--dim)"></p><div class="acts"><button class="btn" id="asave">احفظ الوقت</button><button class="btn q" id="aoff">أوقف التنبيه</button><button class="btn q" id="aclose">إغلاق</button></div></dialog>
 <div id="plunge"></div><div id="toast" role="status" hidden></div>
 
-<script src="lib/d3-array.min.js"></script><script src="lib/d3-geo.min.js"></script><script src="lib/topojson-client.min.js"></script><script src="data.js?v=5"></script><script src="app.js?v=5"></script>
+<script src="lib/d3-array.min.js"></script><script src="lib/d3-geo.min.js"></script><script src="lib/topojson-client.min.js"></script><script src="data.js?v=6"></script><script src="app.js?v=6"></script>
 </body></html>
