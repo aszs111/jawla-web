@@ -99,6 +99,18 @@ const LENSES=[
 ['adsb','بيانات طائراته','M4 20V10M10 20V4M16 20v-8M22 20H2',(a,o)=>`https://globe.adsbexchange.com/?lat=${f4(a)}&lon=${f4(o)}&zoom=8`]
 ];
 
+// مواقع تبحث بالاسم، ولو لم يكن له موضع على الكرة. يصلها الاسم مرمّزًا للرابط
+const NAMED=[
+['gmaps','خرائط غوغل','M12 21c5-6 7-9 7-12a7 7 0 1 0-14 0c0 3 2 6 7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5',q=>`https://www.google.com/maps/search/?api=1&query=${q}`],
+['earth','غوغل إيرث','M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M4 12h16M12 4c5 5 5 11 0 16M12 4c-5 5-5 11 0 16',q=>`https://earth.google.com/web/search/${q}`],
+['','ويكيبيديا','M5 4h9l5 5v11H5zM14 4v5h5M8 13h8M8 16h6',q=>`https://ar.wikipedia.org/w/index.php?search=${q}`],
+['arts','الفنون والحضارات','M4 20h16M6 20V9M10 20V9M14 20V9M18 20V9M3 9l9-5 9 5z',q=>`https://artsandculture.google.com/search?q=${q}`],
+['europeana','أرشيف أوروبا','M5 5h14v14H5zM5 15l5-5 4 4 2-2 3 3',q=>`https://www.europeana.eu/en/search?query=${q}`],
+['archive','أرشيف الإنترنت','M3 5h18v4H3zM5 9v10h14V9M10 13h4',q=>`https://archive.org/search?query=${q}`],
+['wikt','أصل الكلمة','M4 6h10M9 4v2M12 6c-1 5-4 8-8 9M6 9c1 3 4 5 7 6M12 20l4-9 4 9M13.5 17h5',q=>`https://ar.wiktionary.org/w/index.php?search=${q}`],
+['gutenberg','كتب كلاسيكية','M12 6c-2-2-6-2-9-1v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14',q=>`https://www.gutenberg.org/ebooks/search/?query=${q}`]
+];
+
 const TOURS=[
 {id:'now',name:'العالم في هذه اللحظة',min:5,desc:'ما الذي يتحرك الآن في السماء والبحر والهواء؟',stops:[['fr24',0],['windy',0],['marine',0]]},
 {id:'sound',name:'أغمض عينيك واستمع',min:5,desc:'أصوات أماكن لم تزرها، ولغة تحاول تخمينها.',stops:[['aporee',0],['radio',0]]},

@@ -27,13 +27,13 @@ function draw(){if(!W)return;const R=W/2-3,p=here(),s=sun();proj.translate([W/2,
  cx.beginPath();path(d3.geoGraticule10());cx.strokeStyle='#ffffff26';cx.lineWidth=1;cx.stroke();
  if(land){cx.beginPath();path(land);cx.fillStyle='#f3d7a0';cx.fill();cx.strokeStyle='#b98f4a';cx.lineWidth=.8;cx.stroke()}
  cx.beginPath();path(d3.geoCircle().center([s[0]+180,-s[1]]).radius(90)());cx.fillStyle='#03222c8c';cx.fill();
- const c=proj.invert([W/2,W/2]),vis=q=>d3.geoDistance([q.lon,q.lat],c)<1.5;
+ const c=proj.invert([W/2,W/2]),vis=q=>q.lat!==undefined&&d3.geoDistance([q.lon,q.lat],c)<1.5;
  for(const q of shown())if(vis(q)){const[x,y]=proj([q.lon,q.lat]);cx.beginPath();cx.arc(x,y,5,0,7);cx.fillStyle='#fff';cx.fill();cx.strokeStyle='#084753';cx.lineWidth=2;cx.stroke()}
  if(vis(p)){const[x,y]=proj([p.lon,p.lat]);cx.beginPath();cx.moveTo(x,y);cx.bezierCurveTo(x-22,y-24,x-15,y-44,x,y-44);cx.bezierCurveTo(x+15,y-44,x+22,y-24,x,y);cx.fillStyle='#ff6847';cx.fill();cx.strokeStyle='#5a1505';cx.lineWidth=1.5;cx.stroke();cx.beginPath();cx.arc(x,y-29,6,0,7);cx.fillStyle='#fff';cx.fill();
   cx.font='700 23px Markazi';cx.textAlign='center';cx.direction='rtl';cx.lineWidth=5;cx.lineJoin='round';cx.strokeStyle='#052930';const m=cx.measureText(p.name).width/2+6,tx=Math.max(m,Math.min(W-m,x));cx.strokeText(p.name,tx,y+24);cx.fillStyle='#fff';cx.fillText(p.name,tx,y+24)}
  cx.restore()}
 const ro=new ResizeObserver(()=>{const w=cv.clientWidth;if(!w)return;const d=Math.min(devicePixelRatio||1,2.5);W=w;cv.width=cv.height=Math.round(w*d);cx.setTransform(cv.width/w,0,0,cv.width/w,0,0);draw()});ro.observe(cv);
-function fly(p){cancelAnimationFrame(anim);const a=proj.rotate(),b=[-p.lon,-Math.max(-60,Math.min(60,p.lat-6))],dl=((b[0]-a[0])%360+540)%360-180,t0=performance.now(),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function fly(p){cancelAnimationFrame(anim);if(p.lat===undefined)return draw();const a=proj.rotate(),b=[-p.lon,-Math.max(-60,Math.min(60,p.lat-6))],dl=((b[0]-a[0])%360+540)%360-180,t0=performance.now(),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
  if(still){proj.rotate([b[0],b[1]]);return draw()}
  const f=t=>{const k=Math.min(1,Math.max(0,t-t0)/900),e=k<.5?4*k**3:1-((2-2*k)**3)/2;proj.rotate([a[0]+dl*e,a[1]+(b[1]-a[1])*e]);draw();if(k<1)anim=requestAnimationFrame(f)};anim=requestAnimationFrame(f)}
 let dn=null;
@@ -46,18 +46,47 @@ cv.onpointerup=e=>{const d=dn;dn=null;if(!d||d.m)return;const xy=[e.offsetX,e.of
 cv.onkeydown=e=>{const m={ArrowLeft:[10,0],ArrowRight:[-10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];if(m){e.preventDefault();const r=proj.rotate();proj.rotate([r[0]+m[0],Math.max(-85,Math.min(85,r[1]+m[1]))]);draw()}};
 $('zin').onclick=()=>{zoom=Math.min(6,zoom*1.5);draw()};$('zout').onclick=()=>{zoom=Math.max(1,zoom/1.5);draw()};
 function freeGo(lat,lon){const on=land&&d3.geoContains(land,[lon,lat]);S.free={id:'f'+lat.toFixed(2)+','+lon.toFixed(2),name:on?'نقطة على اليابسة':'نقطة في البحر',land:`${Math.abs(lat).toFixed(2)}° ${lat<0?'جنوبًا':'شمالًا'}، ${Math.abs(lon).toFixed(2)}° ${lon<0?'غربًا':'شرقًا'}`,lat,lon,blurb:on?'لا نعرف ما هنا، وهذا أجمل ما فيها. ابدأ بصورة القمر الصناعي أو بالتضاريس.':'ماء من كل جهة. جرّب السفن والرياح لترى ما يمر من هنا.'};save();card();draw()}
-function go(p){if(/^f/.test(p.id)&&p.lat!==undefined&&!PLACES.includes(p))S.free=p;else{S.free=null;S.cur=p.id}save();card();fly(p)}
-function lensUrls(p){return LENSES.filter(l=>!(l[0]==='gmaps'&&p.name==='نقطة في البحر')).map(([id,t,d,u])=>`<a href="${esc(u(p.lat,p.lon,p.z))}" data-s="${id}" target="_blank" rel="noopener">${svg(d)}${t}</a>`).join('')}
-function card(){const p=here(),s=sun(),day=d3.geoDistance([p.lon,p.lat],s)<Math.PI/2,kept=S.places.some(q=>q.id===p.id);
+function go(p){if(!PLACES.includes(p))S.free=p;else{S.free=null;S.cur=p.id}save();card();fly(p)}
+function lensUrls(p){return p.lat===undefined?'':LENSES.filter(l=>!(l[0]==='gmaps'&&p.name==='نقطة في البحر')).map(([id,t,d,u])=>`<a href="${esc(u(p.lat,p.lon,p.z))}" data-s="${id}" target="_blank" rel="noopener">${svg(d)}${t}</a>`).join('')}
+const nameUrls=p=>NAMED.map(([id,t,d,u])=>`<a href="${esc(u(encodeURIComponent(p.q||p.name)))}" ${id?`data-s="${id}"`:''} target="_blank" rel="noopener">${svg(d)}${t}</a>`).join('');
+function card(){const p=here(),at=p.lat!==undefined,s=sun(),day=at&&d3.geoDistance([p.lon,p.lat],s)<Math.PI/2,kept=S.places.some(q=>q.id===p.id);
  const time=p.tz?new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZone:p.tz,weekday:'long',hour:'numeric',minute:'2-digit'}).format(new Date()):'';
- $('card').innerHTML=`<h2>${p.name}</h2><div class="meta"><span>${p.land}</span>${time?`<span>${time}</span>`:''}<span>${day?'الشمس فوق أفقه الآن':'الليل عنده الآن'}</span></div><p class="b">${p.blurb}</p><div class="acts"><button class="btn" id="rnd">فاجئني بمكان</button><button class="btn q" id="keep">${kept?'محفوظ في دفتري':'احفظ المكان'}</button></div>`;
- $('lh').textContent='بمَ تنظر إلى '+p.name+'؟';$('lens').innerHTML=lensUrls(p);
+ $('card').innerHTML=`<h2>${esc(p.name)}</h2><div class="meta"><span>${esc(p.land)}</span>${time?`<span>${time}</span>`:''}${at?`<span>${day?'الشمس فوق أفقه الآن':'الليل عنده الآن'}</span>`:''}</div><p class="b">${esc(p.blurb)}</p><div class="acts"><button class="btn" id="rnd">فاجئني بمكان</button><button class="btn q" id="keep">${kept?'محفوظ في دفتري':'احفظ المكان'}</button></div>`;
+ $('lh').textContent='بمَ تنظر إلى '+p.name+'؟';$('lens').innerHTML=lensUrls(p);$('lens').hidden=$('ls').hidden=!at;const anon=/^f/.test(p.id);$('named').innerHTML=anon?'':nameUrls(p);$('nh').hidden=anon;$('nh').textContent='ابحث عن «'+p.name+'» في';
  $('rnd').onclick=surprise;$('keep').onclick=()=>{const i=S.places.findIndex(q=>q.id===p.id);i<0?S.places.unshift({...p}):S.places.splice(i,1);save();card();toast(i<0?'حُفظ المكان في دفترك':'أزيل المكان من دفترك')}}
 function surprise(){const c=here();go(pick(shown().filter(p=>p.id!==c.id)))}
 function kinds(){chips($('kinds'),[['','الكل'],...Object.entries(KINDS)],S.kind,v=>{S.kind=v;save();kinds();draw()})}
-$('q').oninput=()=>{const v=norm($('q').value.trim());const r=v?PLACES.filter(p=>norm(p.name+' '+p.land).includes(v)).slice(0,6):[];$('hits').hidden=!v;$('hits').innerHTML=r.map(p=>`<button data-p="${p.id}">${p.name}، ${p.land}</button>`).join('')||(v?`<a style="display:block;padding:12px 14px" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent($('q').value.trim())}">ليس في القائمة. ابحث عنه في خرائط غوغل</a>`:'')};
-$('hits').onclick=e=>{const b=e.target.closest('[data-p]');if(b){$('q').value='';$('hits').hidden=true;$('q').blur();go(PLACES.find(p=>p.id===b.dataset.p))}};
-$('q').onkeydown=e=>{if(e.key==='Enter')$('hits').querySelector('button')?.click();if(e.key==='Escape')$('hits').hidden=true};
+/* ---------- البحث عن أي اسم ---------- */
+// فهرس مدن داخل التطبيق، ثم Open-Meteo للقرى وويكيبيديا للمعالم إن وُجد اتصال، ثم الاسم نفسه إن لم يُعرف له موضع
+const flat=t=>norm(t).normalize('NFD').replace(/[\u0300-\u036f\u0640]/g,'').replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim();
+const NET=!window.claude;let gz=null,hits=[],seq=0,pend=null,wait=0;
+const land_=(cc,l='ar')=>{try{return new Intl.DisplayNames([l],{type:'region'}).of(cc)}catch{return cc}};
+const gazette=()=>gz||=fetch('lib/cities.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{j.keys=j.rows.map(c=>[flat(c[0]),...(c[1]?c[1].split('|').map(flat):[])]);j.lands=Object.keys(j.caps).map(cc=>[cc,flat(land_(cc)),flat(land_(cc,'en'))]);return j}).catch(e=>{gz=null;throw e});
+const cityOf=(g,c,name)=>({id:'g'+c[2]+','+c[3],name,land:land_(c[4]),lat:c[2],lon:c[3],tz:g.tz[c[5]],blurb:c[6]?`يسكنها نحو ${c[6].toLocaleString('en')} نسمة بحسب GeoNames.`:'موضع من فهرس GeoNames.'});
+function local(g,v){const ex=[],pre=[],inn=[];
+ for(const[cc,a,e]of g.lands)if(a===v||e===v||(v.length>2&&(a.startsWith(v)||e.startsWith(v)))){const c=g.rows[g.caps[cc]],p=cityOf(g,c,land_(cc));p.id='c'+cc;p.land='دولة';p.blurb='الكرة الآن على '+(c[1].split('|')[0]||c[0])+'. اضغط على أي موضع حولها لتتابع.';p.z=6;(a===v||e===v?ex:pre).push(p)}
+ for(let i=0;i<g.rows.length&&ex.length<5;i++){const k=g.keys[i];let m=-1,t=3;for(let n=0;n<k.length;n++){const q=k[n]===v?(n<2?0:.5):k[n]==='ال'+v?1:k[n].startsWith(v)?1:v.length>3&&k[n].includes(' '+v)?2:3;if(q<t){t=q;m=n}}
+  if(t===3||(t===1&&pre.length>5)||(t===2&&inn.length>3))continue;const c=g.rows[i],ar=c[1]?c[1].split('|'):[],p=cityOf(g,c,m>0?ar[m-1]:ar[0]||c[0]);p.s=t;[ex,pre,inn][Math.floor(t)].push(p)}
+ return[...ex,...pre,...inn]}
+const J=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}};
+async function towns(t){const j=await J('https://geocoding-api.open-meteo.com/v1/search?count=6&language=ar&format=json&name='+encodeURIComponent(t));return(j.results||[]).map(x=>({id:'g'+x.latitude+','+x.longitude,name:x.name,land:[x.admin1,x.country].filter(Boolean).join('، '),lat:x.latitude,lon:x.longitude,tz:x.timezone,blurb:x.population?`يسكنها نحو ${x.population.toLocaleString('en')} نسمة بحسب GeoNames.`:'موضع من فهرس GeoNames.'}))}
+async function wiki(t){const l=/[\u0600-\u06ff]/.test(t)?'ar':'en',j=await J(`https://${l}.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrlimit=8&prop=pageprops%7Cdescription&ppprop=wikibase_item&gsrsearch=`+encodeURIComponent(t));
+ const ps=(j.query?.pages||[]).sort((a,b)=>a.index-b.index).filter(p=>p.pageprops?.wikibase_item&&!/توضيح|^قائمة|disambiguation|^List of/.test(p.title));if(!ps.length)return[];
+ const w=await J('https://www.wikidata.org/w/api.php?action=query&format=json&formatversion=2&origin=*&prop=coordinates&colimit=max&titles='+ps.map(p=>p.pageprops.wikibase_item).join('%7C')),at={};
+ for(const p of w.query?.pages||[]){const c=p.coordinates?.find(c=>(c.globe||'earth')==='earth');if(c)at[p.title]=c}
+ return ps.filter(p=>at[p.pageprops.wikibase_item]).map(p=>{const c=at[p.pageprops.wikibase_item];return{id:'w'+p.pageid+l,name:p.title,land:'من ويكيبيديا',lat:c.lat,lon:c.lon,blurb:p.description||'مكان له صفحة في ويكيبيديا.'}})}
+const byName=t=>({id:'n'+t,name:t,q:t,land:'بحث بالاسم',blurb:'لا نعرف له موضعًا على الكرة، لكن يمكنك أن تجول فيه بالاسم عبر هذه المواقع.'});
+function merge(list,v){const o=[];for(const p of list)if(!o.some(q=>flat(q.name)===flat(p.name)&&Math.hypot(q.lat-p.lat,q.lon-p.lon)<.3))o.push(p);const k=p=>{if(p.s===.5)return .5;const n=flat(p.name);return n===v?0:n==='ال'+v?1:2};return o.map((p,i)=>[k(p),i,p]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).slice(0,9)}
+function paint(t,busy){$('hits').hidden=!t;if(!t)return;$('hits').innerHTML=hits.map((p,i)=>`<button data-i="${i}"><b>${esc(p.name)}</b> <span>${esc(p.land)}</span></button>`).join('')+(busy?'<p>يبحث في العالم…</p>':'')+`<button data-i="n">جُل في «${esc(t)}» بالاسم</button>`}
+function find(){const t=$('q').value.trim(),v=flat(t),n=++seq;clearTimeout(wait);if(!v){hits=[];paint('');return pend=null}
+ const cur=PLACES.filter(p=>flat(p.name+' '+p.land).includes(v)).slice(0,4);hits=merge(cur,v);paint(t,true);
+ const a=gazette().then(g=>local(g,v)).catch(()=>[]).then(l=>{if(n===seq){hits=merge([...cur,...l],v);paint(t,NET)}return l});
+ const b=NET&&v.length>1?new Promise(ok=>wait=setTimeout(ok,450)).then(()=>n!==seq?[]:Promise.all([towns(t).catch(()=>[]),wiki(t).catch(()=>[])]).then(x=>x.flat())):Promise.resolve([]);
+ return pend=Promise.all([a,b]).then(([l,o])=>{if(n!==seq)return;hits=merge([...cur,...l,...o],v);paint(t,false)})}
+function choose(i){const t=$('q').value.trim();if(!t)return;const p=hits[i]||byName(t);$('q').value='';seq++;clearTimeout(wait);hits=[];paint('');$('q').blur();go(p.id&&PLACES.find(q=>q.id===p.id)||p)}
+$('q').oninput=find;$('q').onfocus=()=>gazette().catch(()=>{});
+$('hits').onclick=e=>{const b=e.target.closest('[data-i]');if(b)choose(b.dataset.i)};
+$('q').onkeydown=async e=>{if(e.key==='Escape')$('hits').hidden=true;if(e.key!=='Enter')return;const v=flat($('q').value);if(hits[0]&&flat(hits[0].name)===v)return choose(0);const n=seq;await pend;if(n===seq)choose(0)};
 // كل فتح لموقع يُحسب زيارة
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-s]');if(a){S.seen[a.dataset.s]=today();save();setTimeout(()=>{sites();log()},50)}});
 
@@ -86,6 +115,7 @@ const when=t=>new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{day:'numeric
 function log(){$('nums').innerHTML=[[Object.keys(S.seen).length+'/30','موقعًا زرته'],[Object.keys(S.toured).length+'/'+TOURS.length,'جولات أتممتها'],[S.notes.length,'اكتشافات دونتها']].map(([b,t])=>`<div><b dir="ltr" style="text-align:right">${b}</b>${t}</div>`).join('');
  $('saved').innerHTML=S.places.map((p,i)=>`<button data-i="${i}">${esc(p.name)}${p.tz?'':' '+esc(p.land)}</button>`).join('')||'<p style="color:var(--dim)">احفظ مكانًا من الكرة فيظهر هنا.</p>';
  $('notes').innerHTML=S.notes.map((n,i)=>`<div class="note"><div><p>${esc(n.t)}</p><small>${when(n.d)}</small></div><button class="ic" data-x="${i}" aria-label="احذف">${svg('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')}</button></div>`).join('')}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.find'))$('hits').hidden=true});
 $('saved').onclick=e=>{const b=e.target.closest('[data-i]');if(b){const p=S.places[b.dataset.i];go(PLACES.find(q=>q.id===p.id)||p);location.hash='map'}};
 $('ntext').oninput=()=>{S.draft=$('ntext').value;save()};
 $('nform').onsubmit=e=>{e.preventDefault();const t=$('ntext').value.trim();if(!t)return $('ntext').focus();S.notes.unshift({t,d:Date.now()});S.draft=$('ntext').value='';save();log();toast('أضيف إلى دفترك')};

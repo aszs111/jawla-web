@@ -46,7 +46,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #globe{display:block;width:100%;max-width:520px;margin:auto;aspect-ratio:1;touch-action:pan-y;cursor:grab;border-radius:50%}
 .gl{position:relative}.zoom{position:absolute;left:0;bottom:4px;display:grid;gap:8px}.zoom button{width:46px;height:46px;border-radius:50%;background:var(--deep);color:#fff;font-size:28px;line-height:1}
 .find{position:relative;padding-top:4px}.find .in{border-color:transparent}#hits{position:absolute;z-index:5;inset-inline:0;top:56px;background:var(--bg);color:var(--ink);border-radius:12px;box-shadow:0 10px 30px #0006;overflow:hidden}
-#hits button{display:block;width:100%;text-align:start;min-height:46px;padding:4px 14px;border-bottom:1px solid var(--line)}
+#hits{max-height:min(420px,60vh);overflow-y:auto}#hits p{padding:10px 14px;color:var(--dim)}#hits span{color:var(--dim)}#hits button:last-child{color:var(--link);font-weight:600;border:0}#hits button{display:block;width:100%;text-align:start;min-height:46px;padding:4px 14px;border-bottom:1px solid var(--line)}
 #card h2{font-size:38px}#card .meta{color:var(--sand);display:flex;flex-wrap:wrap;gap:0 16px}#card p.b{margin-block:6px 14px;max-width:34em}
 .acts{display:flex;gap:10px;flex-wrap:wrap}
 .stage .chips button{border-color:#ffffff66}.stage .chips [aria-pressed=true]{background:var(--sand);color:#3a2600;border-color:var(--sand)}
@@ -56,10 +56,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 @media(min-width:820px){.stage .w{grid-template-columns:1fr 1fr;align-items:center}.gl{grid-row:1/4;grid-column:2}.find{align-self:end}#card{align-self:start}}
 </style>
 <section id="v-map"><div class="stage"><div class="w">
-<div class="find"><input class="in" id="q" type="search" placeholder="ابحث عن مكان، أو اضغط على الكرة" aria-label="ابحث عن مكان" autocomplete="off"><div id="hits" hidden></div><div class="chips" id="kinds"></div></div>
+<div class="find"><input class="in" id="q" type="search" placeholder="اكتب أي اسم: مدينة، قرية، معلم…" aria-label="ابحث عن أي اسم" autocomplete="off"><div id="hits" hidden></div><div class="chips" id="kinds"></div></div>
 <div class="gl"><canvas id="globe" tabindex="0" role="img" aria-label="كرة أرضية تفاعلية، حرّكها بالأسهم أو باللمس"></canvas><div class="zoom"><button id="zin" aria-label="تقريب">+</button><button id="zout" aria-label="إبعاد">−</button></div></div>
 <div id="card"></div></div></div>
-<div class="w sec"><h2 id="lh"></h2><p style="color:var(--dim)">كل زر يفتح الموقع على هذا المكان نفسه.</p><div class="lens" id="lens"></div></div></section>
+<div class="w sec"><h2 id="lh"></h2><p id="ls" style="color:var(--dim)">كل زر يفتح الموقع على هذا المكان نفسه.</p><div class="lens" id="lens"></div><h3 id="nh"></h3><div class="lens" id="named"></div><p style="color:var(--dim);font-size:17px;padding-bottom:20px">الأماكن من GeoNames وOpen-Meteo وويكيبيديا. يُرسل ما تكتبه في البحث إلى الأخيرين عند الاتصال.</p></div></section>
 
 <style>
 .site{border-top:1.5px solid var(--line);padding-block:14px}.site .top{display:grid;grid-template-columns:1fr auto auto;gap:4px 8px;align-items:center}
