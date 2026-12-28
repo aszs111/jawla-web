@@ -120,7 +120,7 @@ const dayName=(d,o)=>new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZ
 const out=(u,t,s)=>`<a class="btn q" ${s?`data-s="${s}"`:''} href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
 const lens=(id,p)=>LENSES.find(l=>l[0]===id)[3](p.lat,p.lon,p.z);
 function live(p){const at=p.lat!==undefined&&!RC;$('live').hidden=!at;if(!at){liveKey='';return}
- const k=p.id+S.tab;if(k===liveKey)return;liveKey=k;clearTimeout(liveT);
+ const k=p.id+p.name+S.tab;if(k===liveKey)return;liveKey=k;clearTimeout(liveT);
  $('ltabs').innerHTML=TABS.map(([v,t])=>`<button role="tab" data-v="${v}" aria-selected="${v===S.tab}">${t}</button>`).join('');
  const box=$('lbox'),mine=()=>k===liveKey,L={wx:[weather,'windy','الطقس المفصل في Windy'],sat:[pictures,'zoom','صور كل 10 دقائق في Zoom Earth'],green:[greenest,'worldview','خرائط ناسا اليومية']}[S.tab];
  const fail=m=>{box.innerHTML=`<p>${m}</p><div class="acts">${NET?'<button class="btn" id="lre">أعد المحاولة</button>':''}${out(lens(L[1],p),L[2],L[1])}</div>`;if(NET)$('lre').onclick=()=>{liveKey='';live(p)}};
@@ -137,7 +137,7 @@ async function weather(p,box,mine){const j=await once('w'+p.id,()=>again(()=>J(`
 const box4=(p,h,wide=1)=>{const w=Math.min(20,h*wide/Math.max(.15,Math.cos(p.lat*Math.PI/180)));return[p.lon-w,Math.max(-90,p.lat-h),p.lon+w,Math.min(90,p.lat+h)]};
 const gibs=(layer,b,w,h,t,png)=>`https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&SRS=EPSG:4326&STYLES=&LAYERS=${layer}&BBOX=${b.map(f4).join()}&WIDTH=${w}&HEIGHT=${h}&FORMAT=image/${png?'png&TRANSPARENT=true':'jpeg'}${t?'&TIME='+t:''}`;
 const pic=(u,cors)=>new Promise((ok,no)=>{const i=new Image();if(cors)i.crossOrigin='anonymous';const t=setTimeout(()=>{i.src='';no(Error('مهلة'))},25000);i.onload=()=>{clearTimeout(t);ok(i)};i.onerror=()=>{clearTimeout(t);no(Error('صورة'))};i.src=u});
-function pixels(i,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,w,h);return x.getImageData(0,0,w,h).data}
+function pixels(i,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=false;x.drawImage(i,0,0,w,h);return x.getImageData(0,0,w,h).data}
 // الأسود الخالص يعني أن القمر لم يمر بعد أو أن المكان في الليل القطبي
 const filled=i=>{const d=pixels(i,40,30);let n=0;for(let k=0;k<d.length;k+=4)if(d[k]+d[k+1]+d[k+2]>36)n++;return n/1200};
 const stac=(p,q)=>again(()=>J(`https://earth-search.aws.element84.com/v1/search?collections=sentinel-2-l2a&sortby=-properties.datetime&bbox=${[p.lon-.01,p.lat-.01,p.lon+.01,p.lat+.01].map(f4).join()}${q}`),1);
@@ -152,34 +152,40 @@ async function pictures(p,box,mine){
  box.innerHTML=`<div class="pics">${got.map((x,i)=>fig(x.u,D(x.d),i?'المنطقة كلها':'أحدث صورة للمنطقة كلها')).join('')}${two.map((x,i)=>fig(x.u,D(x.d),`${i?'أوضح لقطة قريبة':'أحدث لقطة قريبة'}، الغيوم ${x.c}%`)).join('')}</div><p class="src">الواسعة من ناسا، والقريبة من Copernicus Sentinel-2.</p><div class="acts">${out(lens('zoom',p),'صور كل 10 دقائق','zoom')}${two[0]?out(`https://browser.dataspace.copernicus.eu/?zoom=13&lat=${f4(p.lat)}&lng=${f4(p.lon)}`,'كبّر اللقطة القريبة'):''}</div>`;
  box.querySelectorAll('img').forEach(i=>i.onerror=()=>i.closest('figure').remove())}
 
-/** أكثف نبات طبيعي: nd ألوان الغطاء النباتي، lc أنواع الأرض، N عرض الصورة، R نصف نافذة البقعة، Q نصف نافذة الجوار (نحو 20 كم).
- *  المزرعة تُعرف بأمرين: خريطة المحاصيل، وشكلها: حقول الرشاشات نقاط حادة متفرقة، والنبات الطبيعي رقعة متصلة. */
-function wild(nd,lc,N,R,Q,solid=.75){
- const M=N+1,sum=()=>new Float64Array(M*M),G=sum(),C=sum(),S=sum(),T=sum(),F=sum(),near=(r,g,b,q)=>Math.abs(r-q[0])+Math.abs(g-q[1])+Math.abs(b-q[2])<70;let area=0;
- for(let y=0;y<N;y++){let g=0,c=0,s=0,t=0,f=0;for(let x=0;x<N;x++){const i=(y*N+x)*4,r=nd[i],h=nd[i+1],b=nd[i+2];let v=0;if(nd[i+3]>100&&h>r&&h>b+8){v=(h-r)/(h+r+1);v+=v*.3*(1-h/255)}
-   const L=[lc[i],lc[i+1],lc[i+2]],crop=near(...L,[255,219,92]),tree=near(...L,[53,130,33])||near(...L,[135,209,158]);
-   if(crop)v>.08&&f++,c++;else{g+=v;if(v>.08)s++;if(v>.08)area++}if(tree)t++;
-   const k=(y+1)*M+x+1;G[k]=G[k-M]+g;C[k]=C[k-M]+c;S[k]=S[k-M]+s;T[k]=T[k-M]+t;F[k]=F[k-M]+f}}
- const W=(2*R+1)**2,win=(A,x,y)=>{const a=(y-R)*M,b=(y+R+1)*M;return(A[b+x+R+1]-A[b+x-R]-A[a+x+R+1]+A[a+x-R])/W};
- let best=null;for(let y=R;y<N-R;y++)for(let x=R;x<N-R;x++){const c=win(C,x,y);if(c>.12)continue;const s=win(S,x,y);if(s<solid)continue;const t=win(T,x,y);if(t<.6){if(c>.01)continue;const x0=Math.max(0,x-Q),x1=Math.min(N-1,x+Q),y0=Math.max(0,y-Q)*M,y1=(Math.min(N-1,y+Q)+1)*M;if((C[y1+x1+1]-C[y1+x0]-C[y0+x1+1]+C[y0+x0])*M/((x1-x0+1)*(y1-y0))>.006)continue}const m=win(G,x,y)*(1-2*c);if(!best||m>best.score)best={score:m,x:(x+.5)/N,y:(y+.5)/N,c,s,t}}
- return{best,area:area/N/N,farm:F[N*M+N]/N/N}}
+// مقياس ناسا: لون كل درجة من مؤشر الغطاء النباتي حتى 0.6، وما فوقها يُقدَّر من عتمة الأخضر
+const VI=[[241,236,236,0],[236,226,226,.02],[226,216,216,.03],[224,218,210,.05],[229,219,205,.07],[225,210,197,.08],[221,201,188,.1],[215,196,179,.11],[209,192,171,.12],[205,186,158,.13],[200,181,165,.14],[192,176,150,.15],[185,171,155,.16],[180,165,149,.17],[176,159,142,.18],[176,155,137,.19],[177,152,131,.2],[176,146,120,.22],[169,137,110,.24],[161,128,99,.26],[154,110,89,.28],[150,90,70,.29],[191,222,119,.3],[176,207,104,.32],[164,198,61,.35],[150,186,32,.38],[135,179,10,.41],[120,173,0,.44],[100,166,0,.47],[86,161,0,.5],[78,148,0,.54],[67,141,0,.57],[57,135,0,.6]];
+const vi=(r,g,b)=>{if(Math.max(r,g,b)-Math.min(r,g,b)<3)return 0;if(r<57&&g>r&&g>b)return r>3?.6+(57-r)/57*.2:Math.min(1,.8+Math.max(0,100-g)/400);let m=1e9,v=0;for(const q of VI){const d=(r-q[0])**2+(g-q[1])**2+(b-q[2])**2;if(d<m){m=d;v=q[3]}}return v};
+/** أخضر بقعة قياسًا بما حولها داخل الدائرة، بعد استثناء المزارع. km عرض البكسل بالكيلومتر.
+ *  المزرعة: ما صنّفته خريطة الأراضي محاصيل وما جاوره، وكل رقعة خضراء صغيرة منعزلة بلا أشجار (حقل رشاش محوري). */
+function greenSpot(nd,lc,N,km){
+ const n=N*N,V=new Float32Array(n),K=new Uint8Array(n),M=N+1,hit=(i,q)=>Math.abs(lc[i]-q[0])+Math.abs(lc[i+1]-q[1])+Math.abs(lc[i+2]-q[2])<70;
+ for(let p=0,i=0;p<n;p++,i+=4){V[p]=nd[i+3]>100?vi(nd[i],nd[i+1],nd[i+2]):0;K[p]=hit(i,[255,219,92])?1:hit(i,[53,130,33])||hit(i,[135,209,158])?2:hit(i,[26,91,171])?3:hit(i,[237,2,42])?4:0}
+ // في الأرض الجافة كل خضرة شديدة ريّ زراعي، ما لم تكن أشجارًا أو داخل عمران
+ let sv=0,sn=0;for(let p=0;p<n;p++)if(V[p]>0&&K[p]!==3){sv+=V[p];sn++}const dry=sv/(sn||1)<.2;
+ // رقع خضراء متصلة: الصغيرة الخالية من الأشجار تُعد حقولًا
+ const seen=new Uint8Array(n),st=[];for(let s=0;s<n;s++){if(seen[s]||V[s]<.28)continue;const c=[s];let t=0,f=0,u=0;seen[s]=1;st.push(s);while(st.length){const p=st.pop(),x=p%N;if(K[p]===2)t++;if(K[p]===1)f++;if(K[p]===4)u++;for(const q of[x?p-1:-1,x<N-1?p+1:-1,p-N,p+N])if(q>=0&&q<n&&!seen[q]&&V[q]>=.28){seen[q]=1;st.push(q);c.push(q)}}const z=c.length,ok=dry?t/z>.15||(u/z>.12&&f/z<.1):t/z>=.25||(z*km*km>=1.5&&f/z<=.15);if(!ok)for(const p of c)K[p]=1}
+ const sum=f=>{const S=new Float64Array(M*M);for(let y=0;y<N;y++){let r=0;for(let x=0;x<N;x++){r+=f(y*N+x);S[(y+1)*M+x+1]=S[y*M+x+1]+r}}return S},A=sum(p=>K[p]===1||K[p]===3?0:V[p]),C=sum(p=>+(K[p]===1)),T=sum(p=>+(K[p]===2)),W=sum(p=>+(K[p]===3||V[p]===0));
+ const win=(S,x,y,R)=>{const a=Math.max(0,x-R),b=Math.min(N,x+R+1),c=Math.max(0,y-R)*M,d=Math.min(N,y+R+1)*M;return(S[d+b]-S[d+a]-S[c+b]+S[c+a])/((b-a)*(d-c)/M)};
+ const R=Math.max(2,Math.round(.75/km)),R2=Math.round(2/km),h=N/2;let all=0,cnt=0,list=[];
+ for(let y=R;y<N-R;y++)for(let x=R;x<N-R;x++){const p=y*N+x,d=Math.hypot(x+.5-h,y+.5-h)*km;if(d>50)continue;if(K[p]!==3&&V[p]>0){all+=V[p];cnt++}
+  if(win(W,x,y,R)>.35)continue;const t=win(T,x,y,R),c=win(C,x,y,R);if(t>.4?c>.12:c>.02||win(C,x,y,R2)>.04)continue;list.push([win(A,x,y,R),d,x,y,t])}
+ const mean=all/(cnt||1);if(!list.length)return{mean,best:null};let top=0;for(const l of list)if(l[0]>top)top=l[0];
+ // الأقرب بين المتقاربة في الخضرة
+ let b=null;for(const l of list)if(l[0]>=top*.93&&(!b||l[1]<b[1]))b=l;return{mean,best:{score:b[0],x:(b[2]+.5)/N,y:(b[3]+.5)/N,t:b[4],km:b[1]}}}
 const DIR=['الشمال','الشمال الشرقي','الشرق','الجنوب الشرقي','الجنوب','الجنوب الغربي','الغرب','الشمال الغربي'];
 function bearing(a,b){const k=Math.PI/180,dx=(b.lon-a.lon)*Math.cos(a.lat*k),dy=b.lat-a.lat;return DIR[Math.round(((Math.atan2(dx,dy)/k)+360)%360/45)%8]}
-const near=async(lat,lon)=>{const g=await gazette();let b=null,bd=.6;for(const c of g.rows){const d=Math.hypot(c[2]-lat,(c[3]-lon)*Math.cos(lat*Math.PI/180));if(d<bd){bd=d;b=c}}return b&&{name:b[1].split('|')[0]||b[0],land:land_(b[4]),tz:g.tz[b[5]]}};
-// أنواع الأرض من صور Sentinel-2 بدقة 10 أمتار (Esri وImpact Observatory)
-const cover=(b,n)=>`https://ic.imagery1.arcgis.com/arcgis/rest/services/Sentinel2_10m_LandCover/ImageServer/exportImage?bbox=${b.map(f4).join()}&bboxSR=4326&imageSR=4326&size=${n},${n}&format=png&interpolation=RSP_NearestNeighbor&f=image`;
-// نبدأ بمحيط 100 كم، ونوسّع إن لم نجد إلا المزارع والصحراء: [نصف العرض بالدرجات، عرض الصورة، المدى المعروض، شرط الاتصال]
-const RINGS=[[.9,480,100,.75],[2.4,720,270,.55],[4.8,960,530,.55]];
-async function greenest(p,box,mine){let g=null,b,u,ring;
- for(ring of RINGS){const[h,N,km,solid]=ring;b=box4(p,h);u=gibs('MODIS_Terra_L3_NDVI_16Day',b,N,N,'',true);
-  if(km>100)box.innerHTML=`<p class="load">حول ${esc(p.name)} مزارع أو أرض جافة، نوسّع البحث إلى ${km} كم…</p>`;
-  g=await once('g'+km+p.id,async()=>{const[nd,lc]=await Promise.all([again(()=>pic(u,true)),again(()=>pic(cover(b,N),true))]),px=h*222/N;return wild(pixels(nd,N,N),pixels(lc,N,N),N,Math.max(2,Math.round(3/px)),Math.round(20/px),solid)});if(!mine())return;if(g.best)break}
- const far=ring[2];
- if(!g.best){box.innerHTML=`<p>بعد استثناء المزارع لا توجد خضرة طبيعية متصلة في محيط ${far} كم من ${esc(p.name)} هذه الأيام.</p>`;return}
+const near=async(lat,lon)=>{const g=await gazette();let b=null,bd=.6;for(const c of g.rows){const d=Math.hypot(c[2]-lat,(c[3]-lon)*Math.cos(lat*Math.PI/180));if(c[1]&&d<bd){bd=d;b=c}}return b&&{km:bd*111,name:b[1].split('|')[0],land:land_(b[4]),tz:g.tz[b[5]]}};
+// أنواع الأرض بدقة 10 أمتار. الخدمة تمدّ الحدود إن لم تتناسب مع أبعاد الصورة، فنطلب أبعادًا مناسبة ثم نمطّها
+const cover=(b,n)=>`https://ic.imagery1.arcgis.com/arcgis/rest/services/Sentinel2_10m_LandCover/ImageServer/exportImage?bbox=${b.map(f4).join()}&bboxSR=4326&imageSR=4326&size=${n},${Math.max(40,Math.round(n*(b[3]-b[1])/(b[2]-b[0])))}&format=png&interpolation=RSP_NearestNeighbor&f=image`;
+const aerial=q=>{const h=.011,w=h*1.5/Math.max(.15,Math.cos(q.lat*Math.PI/180));return`https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=${[q.lon-w,q.lat-h,q.lon+w,q.lat+h].map(x=>x.toFixed(5)).join()}&bboxSR=4326&imageSR=3857&size=720,480&format=jpg&f=image`};
+async function greenest(p,box,mine){const b=box4(p,.45),N=480,u=gibs('MODIS_Terra_L3_NDVI_16Day',b,N,N,'',true);
+ const g=await once('g'+p.id,async()=>{const[nd,lc]=await Promise.all([again(()=>pic(u,true)),again(()=>pic(cover(b,N),true))]);return greenSpot(pixels(nd,N,N),pixels(lc,N,N),N,.9*111.2/N)});if(!mine())return;
+ if(!g.best){box.innerHTML=`<p>في حدود 50 كم من ${esc(p.name)} لا تظهر إلا مزارع أو ماء، فلا بقعة طبيعية نرشّحها.</p>`;return}
  const o=g.best,q={lat:b[3]-(b[3]-b[1])*o.y,lon:b[0]+(b[2]-b[0])*o.x},c=await near(q.lat,q.lon).catch(()=>null);if(!mine())return;
- const km=Math.round(d3.geoDistance([p.lon,p.lat],[q.lon,q.lat])*6371),what=o.t>.6?'غابة أو أشجار كثيفة':'نبات طبيعي متصل';
- box.innerHTML=`<div class="grn"><div class="gmap"><img src="${esc(u)}" alt="خريطة الغطاء النباتي حول ${esc(p.name)}"><i class="me" title="${esc(p.name)}"></i><i class="ring" style="left:${(o.x*100).toFixed(1)}%;top:${(o.y*100).toFixed(1)}%"></i></div><div><h3>${c?'قرب '+esc(c.name):'بقعة خضراء'}</h3><p>${what}، ${km<4?'عند المكان نفسه تقريبًا.':`على بعد ${km} كم تقريبًا من ${esc(p.name)}، نحو ${bearing(p,q)}.`}${far>100?' الأقرب كله مزارع أو أرض جافة.':''}</p><div class="acts"><button class="btn" id="gto">خذني إليها</button><button class="btn q" id="gdv">اهبط إليها</button></div></div></div><p class="src">استُثنيت المزارع والرشاشات المحورية. الدائرة أكثف بقعة، والنقطة مكانك. تقدير من خريطة ناسا للغطاء النباتي وخريطة الأراضي من Esri وImpact Observatory.</p>`;
- const spot={id:'v'+q.lat.toFixed(3)+','+q.lon.toFixed(3),name:'أخضر بقعة قرب '+(c?c.name:p.name),land:c?.land||p.land,lat:q.lat,lon:q.lon,tz:c?.tz||p.tz,blurb:`أكثف خضرة طبيعية في محيط ${far} كم من ${p.name}، بعد استثناء المزارع.`};
+ const km=Math.round(d3.geoDistance([p.lon,p.lat],[q.lon,q.lat])*6371),title=c&&c.km<12&&flat(c.name)!==flat(p.name)?'قرب '+c.name:km<2?'عند '+p.name:'نحو '+bearing(p,q)+' من '+p.name,k=o.score/(g.mean||1),more=k>=1.3?`خضرتها ${k<1.75?'مرة ونصف':k<2.5?'ضعف':k.toFixed(0)+' أضعاف'} متوسط المنطقة.`:'خضرتها قريبة من متوسط المنطقة، فالخضرة حولك متقاربة.';
+ box.innerHTML=`<h3>${esc(title)}</h3><p>أقرب الأخضر في حدود 50 كم: على بعد ${km<2?'أقل من كيلومترين':km+' كم'} من ${esc(p.name)}${km<2?'':'، نحو '+bearing(p,q)}. ${more}</p><div class="duo"><figure><img src="${esc(aerial(q))}" alt="صورة جوية للبقعة" loading="lazy"><figcaption>البقعة من الجو</figcaption></figure><figure><div class="gmap"><img src="${esc(u)}" alt="خريطة الخضرة حول ${esc(p.name)}"><i class="me" title="${esc(p.name)}"></i><i class="ring" style="left:${(o.x*100).toFixed(1)}%;top:${(o.y*100).toFixed(1)}%"></i></div><figcaption>موضعها، والنقطة مكانك</figcaption></figure></div><div class="acts"><button class="btn" id="gto">خذني إليها</button><button class="btn q" id="gdv">اهبط إليها</button></div><p class="src">دون المزارع والرشاشات قدر ما تميّزه الخرائط. الخضرة من ناسا (آخر 16 يومًا متاحة)، والأراضي والصورة الجوية من Esri، والصورة قد تكون أقدم.</p>`;
+ box.querySelector('.duo img').onerror=e=>e.target.closest('figure').remove();
+ const spot={id:'v'+q.lat.toFixed(3)+','+q.lon.toFixed(3),name:'أخضر بقعة '+title,land:c?.land||p.land,lat:q.lat,lon:q.lon,tz:c?.tz||p.tz,blurb:`أخضر بقعة في حدود 50 كم من ${p.name}، دون المزارع.`};
  $('gto').onclick=()=>{go(spot);scrollTo({top:0,behavior:'smooth'})};$('gdv').onclick=()=>{go(spot);$('ego').click()}}
 
 /* ---------- راقب الأرض: الهبوط والرحلات والمقود ---------- */
