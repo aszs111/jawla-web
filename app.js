@@ -111,6 +111,8 @@ const SUN='M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 1v3M12 20v3M1 12h3M20 12h3M4 4
 const WI={sun:SUN,part:'M8 3v2M2 9h2M4 5l1 1M12 5l-1 1M5 10a3.500 3.500 0 0 1 6-2M9 20a3.500 3.500 0 0 1 0-7 5 5 0 0 1 9-1 4 4 0 0 1 0 8z'.replace(/\.500/g,'.5'),cloud:CLD,fog:'M4 8h16M4 12h12M8 16h12M4 20h10',rain:UP+'M8 18l-1 3M12 18l-1 3M16 18l-1 3',snow:UP+'M8 19h.01M12 21h.01M16 19h.01',storm:UP+'M13 13l-3 5h4l-3 5'};
 const wx=c=>WX.find(w=>w[0].includes(c))||WX[2];
 const memo=new Map(),once=(k,f)=>{const m=memo.get(k);if(m&&Date.now()-m.t<18e5)return m.v;const v=f();memo.set(k,{t:Date.now(),v});v.catch(()=>memo.delete(k));return v};
+// الخدمات المجانية تتعثر أحيانًا لحظة، فنعيد المحاولة مرتين قبل إظهار الخطأ
+const again=async(f,n=2)=>{for(;;)try{return await f()}catch(e){if(!n--)throw e;await new Promise(r=>setTimeout(r,1200))}};
 const TABS=[['wx','الطقس 5 أيام'],['sat','أحدث الصور'],['green','الأكثر خضرة']];
 let liveKey='',liveT=0;
 const ymd=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);
@@ -127,7 +129,7 @@ function live(p){const at=p.lat!==undefined&&!RC;$('live').hidden=!at;if(!at){li
  liveT=setTimeout(()=>L[0](p,box,mine).catch(()=>mine()&&fail('تعذّر جلب البيانات الآن. تحقّق من الاتصال.')),450)}
 $('ltabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b){S.tab=b.dataset.v;save();live(here())}};
 
-async function weather(p,box,mine){const j=await once('w'+p.id,()=>J(`https://api.open-meteo.com/v1/forecast?latitude=${f4(p.lat)}&longitude=${f4(p.lon)}&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`));if(!mine())return;
+async function weather(p,box,mine){const j=await once('w'+p.id,()=>again(()=>J(`https://api.open-meteo.com/v1/forecast?latitude=${f4(p.lat)}&longitude=${f4(p.lon)}&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`)));if(!mine())return;
  const c=j.current,d=j.daily,n=Math.round;
  box.innerHTML=`<div class="wnow">${svg(WI[wx(c.weather_code)[2]])}<b dir="ltr">${n(c.temperature_2m)}°</b><span>${wx(c.weather_code)[1]} الآن<br>الرياح ${n(c.wind_speed_10m)} كم/س، الرطوبة ${n(c.relative_humidity_2m)}%</span></div><ol class="wx">${d.time.map((t,i)=>{const w=wx(d.weather_code[i]),r=d.precipitation_probability_max[i];return`<li><b>${i?dayName(t,{weekday:'long'}):'اليوم'}</b>${svg(WI[w[2]])}<small>${w[1]}</small><strong dir="ltr">${n(d.temperature_2m_max[i])}°</strong><span dir="ltr">${n(d.temperature_2m_min[i])}°</span><small>${r==null?'':`مطر ${n(r)}%`}</small></li>`}).join('')}</ol><p class="src">من Open-Meteo. <a data-s="windy" href="${esc(lens('windy',p))}" target="_blank" rel="noopener">التفاصيل في Windy</a></p>`}
 
@@ -138,12 +140,15 @@ const pic=(u,cors)=>new Promise((ok,no)=>{const i=new Image();if(cors)i.crossOri
 function pixels(i,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,w,h);return x.getImageData(0,0,w,h).data}
 // الأسود الخالص يعني أن القمر لم يمر بعد أو أن المكان في الليل القطبي
 const filled=i=>{const d=pixels(i,40,30);let n=0;for(let k=0;k<d.length;k+=4)if(d[k]+d[k+1]+d[k+2]>36)n++;return n/1200};
+const stac=(p,q)=>again(()=>J(`https://earth-search.aws.element84.com/v1/search?collections=sentinel-2-l2a&sortby=-properties.datetime&bbox=${[p.lon-.01,p.lat-.01,p.lon+.01,p.lat+.01].map(f4).join()}${q}`),1);
+// أحدث اللقطات، فإن كانت كلها غائمة نضيف آخر لقطة صافية مهما قدمت
+async function near2(p){const a=await stac(p,'&limit=4'),f=a.features||[];if(f.length&&!f.some(x=>x.properties['eo:cloud_cover']<25)){const b=await stac(p,'&limit=1&query='+encodeURIComponent('{"eo:cloud_cover":{"lt":20}}')).catch(()=>null);f.push(...(b?.features||[]))}return{features:f}}
 async function pictures(p,box,mine){
  const b=box4(p,1.5,4/3),day=n=>once('s'+p.id+ymd(n),async()=>{const u=gibs('VIIRS_NOAA20_CorrectedReflectance_TrueColor',b,800,600,ymd(n));const i=await pic(u,true);return{u,d:ymd(n),ok:filled(i)>.6}});
- const [nasa,sen]=await Promise.all([Promise.all([0,1,2,3].map(n=>day(n).catch(()=>null))),once('e'+p.id,()=>J(`https://earth-search.aws.element84.com/v1/search?collections=sentinel-2-l2a&limit=4&sortby=-properties.datetime&bbox=${[p.lon-.01,p.lat-.01,p.lon+.01,p.lat+.01].map(f4).join()}`)).catch(()=>null)]);if(!mine())return;
+ const [nasa,sen]=await Promise.all([Promise.all([0,1,2,3].map(n=>day(n).catch(()=>null))),once('e'+p.id,()=>near2(p)).catch(()=>null)]);if(!mine())return;
  const got=nasa.filter(x=>x?.ok).slice(0,3),f=(sen?.features||[]).map(x=>({u:x.assets?.thumbnail?.href,d:x.properties?.datetime?.slice(0,10),c:Math.round(x.properties?.['eo:cloud_cover']??0)})).filter(x=>/^https:\/\//.test(x.u||'')&&x.d),clear=f.find(x=>x.c<25),two=[f[0],clear&&clear!==f[0]?clear:null].filter(Boolean);
  if(!got.length&&!two.length){if(nasa.every(x=>!x))throw 0;box.innerHTML=`<p>لا صورة نهارية واضحة هنا في الأيام الأخيرة. قد يكون المكان في ليل طويل.</p><div class="acts">${out(lens('zoom',p),'افتح Zoom Earth','zoom')}</div>`;return}
- const fig=(u,t,m,l)=>`<figure><img src="${esc(u)}" alt="${esc(t)} فوق ${esc(p.name)}" loading="lazy"><figcaption><b>${t}</b> ${m}${l||''}</figcaption></figure>`,D=d=>dayName(d,{weekday:'long',day:'numeric',month:'long'});
+ const fig=(u,t,m,l)=>`<figure><img src="${esc(u)}" alt="${esc(t)} فوق ${esc(p.name)}" loading="lazy"><figcaption><b>${t}</b> ${m}${l||''}</figcaption></figure>`,D=d=>dayName(d,{weekday:'long',day:'numeric',month:'long',...(d.slice(0,4)===ymd(0).slice(0,4)?{}:{year:'numeric'})});
  box.innerHTML=`<div class="pics">${got.map((x,i)=>fig(x.u,D(x.d),i?'المنطقة كلها':'أحدث صورة للمنطقة كلها')).join('')}${two.map((x,i)=>fig(x.u,D(x.d),`${i?'أوضح لقطة قريبة':'أحدث لقطة قريبة'}، الغيوم ${x.c}%`)).join('')}</div><p class="src">الواسعة من ناسا، والقريبة من Copernicus Sentinel-2.</p><div class="acts">${out(lens('zoom',p),'صور كل 10 دقائق','zoom')}${two[0]?out(`https://browser.dataspace.copernicus.eu/?zoom=13&lat=${f4(p.lat)}&lng=${f4(p.lon)}`,'كبّر اللقطة القريبة'):''}</div>`;
  box.querySelectorAll('img').forEach(i=>i.onerror=()=>i.closest('figure').remove())}
 
@@ -156,12 +161,12 @@ const DIR=['الشمال','الشمال الشرقي','الشرق','الجنوب
 function bearing(a,b){const k=Math.PI/180,dx=(b.lon-a.lon)*Math.cos(a.lat*k),dy=b.lat-a.lat;return DIR[Math.round(((Math.atan2(dx,dy)/k)+360)%360/45)%8]}
 const near=async(lat,lon)=>{const g=await gazette();let b=null,bd=.6;for(const c of g.rows){const d=Math.hypot(c[2]-lat,(c[3]-lon)*Math.cos(lat*Math.PI/180));if(d<bd){bd=d;b=c}}return b&&{name:b[1].split('|')[0]||b[0],land:land_(b[4]),tz:g.tz[b[5]]}};
 async function greenest(p,box,mine){const b=box4(p,.9),N=360,u=gibs('MODIS_Terra_L3_NDVI_16Day',b,N,N,'',true);
- const g=await once('g'+p.id,async()=>densest(pixels(await pic(u,true),N,N),N));if(!mine())return;
+ const g=await once('g'+p.id,async()=>densest(pixels(await again(()=>pic(u,true)),N,N),N));if(!mine())return;
  const q={lat:b[3]-(b[3]-b[1])*g.y,lon:b[0]+(b[2]-b[0])*g.x};
  if(g.score<.03){box.innerHTML=`<p>لا خضرة تُذكر في محيط 100 كم من ${esc(p.name)}. جرّب مكانًا أقرب إلى وادٍ أو نهر.</p>`;return}
  const c=await near(q.lat,q.lon).catch(()=>null);if(!mine())return;
  const km=Math.round(d3.geoDistance([p.lon,p.lat],[q.lon,q.lat])*6371),pc=Math.round(g.area*100);
- box.innerHTML=`<div class="grn"><div class="gmap"><img src="${esc(u)}" alt="خريطة الغطاء النباتي حول ${esc(p.name)}"><i class="me" title="${esc(p.name)}"></i><i class="ring" style="left:${(g.x*100).toFixed(1)}%;top:${(g.y*100).toFixed(1)}%"></i></div><div><h3>${c?'قرب '+esc(c.name):'بقعة خضراء'}</h3><p>${km<4?'عند المكان نفسه تقريبًا.':`على بعد نحو ${km} كم من ${esc(p.name)} نحو ${bearing(p,q)}.`} ${pc<1?'الخضرة نادرة حوله.':`الخضرة تغطي نحو ${pc}% من محيط 100 كم.`}</p><div class="acts"><button class="btn" id="gto">خذني إليها</button><button class="btn q" id="gdv">اهبط إليها</button></div></div></div><p class="src">تقدير من خريطة ناسا للغطاء النباتي خلال آخر مدة متاحة (16 يومًا). الدائرة أكثف بقعة، والنقطة مكانك.</p>`;
+ box.innerHTML=`<div class="grn"><div class="gmap"><img src="${esc(u)}" alt="خريطة الغطاء النباتي حول ${esc(p.name)}"><i class="me" title="${esc(p.name)}"></i><i class="ring" style="left:${(g.x*100).toFixed(1)}%;top:${(g.y*100).toFixed(1)}%"></i></div><div><h3>${c?'قرب '+esc(c.name):'بقعة خضراء'}</h3><p>${km<4?'عند المكان نفسه تقريبًا.':`على بعد ${km} كم تقريبًا من ${esc(p.name)}، نحو ${bearing(p,q)}.`} ${pc<1?'الخضرة نادرة حوله.':`الخضرة تغطي نحو ${pc}% من محيط 100 كم.`}</p><div class="acts"><button class="btn" id="gto">خذني إليها</button><button class="btn q" id="gdv">اهبط إليها</button></div></div></div><p class="src">تقدير من خريطة ناسا للغطاء النباتي خلال آخر مدة متاحة (16 يومًا). الدائرة أكثف بقعة، والنقطة مكانك.</p>`;
  const spot={id:'v'+q.lat.toFixed(3)+','+q.lon.toFixed(3),name:c?'أخضر بقعة قرب '+c.name:'أخضر بقعة قرب '+p.name,land:c?.land||p.land,lat:q.lat,lon:q.lon,tz:c?.tz||p.tz,blurb:'أكثف غطاء نباتي في محيط 100 كم من '+p.name+'.'};
  $('gto').onclick=()=>{go(spot);scrollTo({top:0,behavior:'smooth'})};$('gdv').onclick=()=>{go(spot);$('ego').click()}}
 
