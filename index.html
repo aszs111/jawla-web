@@ -113,7 +113,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 nav{position:fixed;z-index:20;inset-inline:0;bottom:0;background:var(--bg);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
 nav a{display:grid;justify-items:center;padding:8px 0 6px;text-decoration:none;color:var(--dim);font-size:18px;line-height:1.1;min-height:60px}nav a[aria-current=page]{color:var(--link);font-weight:700}nav a[aria-current=page] svg{color:var(--coral)}
 dialog{border:0;border-radius:20px;padding:22px;width:min(440px,calc(100vw - 28px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#021418b0}
-dialog label{display:block;margin-block:14px 4px;font-weight:600}#atime{font-size:36px;text-align:center;direction:ltr}dialog .acts{margin-top:16px}dialog .acts .btn{flex:1 1 150px}dialog p{margin-top:8px}
+dialog label{display:block;margin-block:14px 4px;font-weight:600}#atime{font-size:36px;text-align:center;direction:ltr}dialog .acts{margin-top:16px}dialog .acts .btn{flex:1 1 150px}dialog p{margin-top:8px}#snav .btn:first-child{flex-basis:100%}#sdlg>p{margin-top:14px}
 #toast{position:fixed;z-index:30;bottom:90px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);padding:8px 18px;border-radius:12px;display:flex;gap:14px;align-items:center}#toast button{font-weight:700;text-decoration:underline;min-height:44px}
 </style>
 <nav aria-label="الأقسام"><div>
@@ -122,7 +122,8 @@ dialog label{display:block;margin-block:14px 4px;font-weight:600}#atime{font-siz
 <a href="#tours"><svg class="i" viewBox="0 0 24 24"><path d="M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4M8 18h8a3.5 3.5 0 0 0 0-7H8a3 3 0 0 1 0-6h7"/></svg>الجولات</a>
 <a href="#log"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M8 8h7M8 12h7"/></svg>دفتري</a></div></nav>
 <dialog id="adlg" aria-labelledby="ah"><h2 id="ah">التنبيه اليومي</h2><p>في الوقت الذي تختاره كل يوم يظهر لك: «هل تريد أن تأخذ جولة؟»</p><label for="atime">الوقت</label><input class="in" id="atime" type="time"><div id="aweb"><p style="color:var(--dim)">ليصلك والتطبيق مغلق، أضفه إلى تقويم هاتفك، واختر واحدًا:</p><div class="acts"><a class="btn" id="gcal" target="_blank" rel="noopener">تقويم Google</a><button class="btn q" id="ics" hidden>ملف لأي تقويم</button></div></div><p id="amsg" style="color:var(--dim)"></p><div class="acts"><button class="btn" id="asave">احفظ الوقت</button><button class="btn q" id="aoff">أوقف التنبيه</button><button class="btn q" id="aclose">إغلاق</button></div></dialog>
+<dialog id="sdlg" aria-labelledby="sh"><h2 id="sh"></h2><p>اختر التطبيق الذي يدلّك على الطريق.</p><div class="acts" id="snav"></div><p>أو أرسل الموقع إلى غيرك:</p><div class="acts"><button class="btn q" id="ssend">أرسل الموقع</button><button class="btn q" id="scopy">انسخ الإحداثيات</button><button class="btn q" id="sclose">إغلاق</button></div></dialog>
 <div id="plunge"></div><div id="toast" role="status" hidden></div>
 
-<script src="lib/d3-array.min.js"></script><script src="lib/d3-geo.min.js"></script><script src="lib/topojson-client.min.js"></script><script src="data.js?v=10"></script><script src="app.js?v=10"></script>
+<script src="lib/d3-array.min.js"></script><script src="lib/d3-geo.min.js"></script><script src="lib/topojson-client.min.js"></script><script src="data.js?v=11"></script><script src="app.js?v=11"></script>
 </body></html>

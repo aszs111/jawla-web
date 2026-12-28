@@ -57,9 +57,27 @@ function lensUrls(p){return p.lat===undefined?'':LENSES.filter(l=>!(l[0]==='gmap
 const nameUrls=p=>NAMED.map(([id,t,d,u])=>`<a href="${esc(u(encodeURIComponent(p.q||p.name)))}" ${id?`data-s="${id}"`:''} target="_blank" rel="noopener">${svg(d)}${t}</a>`).join('');
 function card(){const p=here(),at=p.lat!==undefined,s=sun(),day=at&&d3.geoDistance([p.lon,p.lat],s)<Math.PI/2,kept=S.places.some(q=>q.id===p.id);
  const time=p.tz?new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZone:p.tz,weekday:'long',hour:'numeric',minute:'2-digit'}).format(new Date()):'';
- $('card').innerHTML=`<h2>${esc(p.name)}</h2><div class="meta"><span>${esc(p.land)}</span>${time?`<span>${time}</span>`:''}${at?`<span>${day?'الشمس فوق أفقه الآن':'الليل عنده الآن'}</span>`:''}</div><p class="b">${esc(p.blurb)}</p><div class="acts">${at?'<button class="btn" id="down">اهبط إليه</button>':''}<button class="btn q" id="keep">${kept?'محفوظ':'احفظ'}</button></div>`;
+ $('card').innerHTML=`<h2>${esc(p.name)}</h2><div class="meta"><span>${esc(p.land)}</span>${time?`<span>${time}</span>`:''}${at?`<span>${day?'الشمس فوق أفقه الآن':'الليل عنده الآن'}</span>`:''}</div><p class="b">${esc(p.blurb)}</p><div class="acts">${at?'<button class="btn" id="down">اهبط إليه</button>':''}<button class="btn q" id="keep">${kept?'محفوظ':'احفظ'}</button>${at?'<button class="btn q" id="shr">مشاركة</button>':''}</div>`;
  $('lh').textContent='بمَ تنظر إلى '+p.name+'؟';$('lens').innerHTML=lensUrls(p);$('lens').hidden=$('ls').hidden=!at;const anon=/^f/.test(p.id);$('named').innerHTML=anon?'':nameUrls(p);$('nh').hidden=anon;$('nh').textContent='ابحث عن «'+p.name+'» في';eye(p,at);
- live(p);if(at)$('down').onclick=()=>$('ego').click();$('keep').onclick=()=>{const i=S.places.findIndex(q=>q.id===p.id);i<0?S.places.unshift({...p}):S.places.splice(i,1);save();card();toast(i<0?'حُفظ المكان في دفترك':'أزيل المكان من دفترك')}}
+ live(p);if(at){$('down').onclick=()=>$('ego').click();$('shr').onclick=()=>share(p)}$('keep').onclick=()=>{const i=S.places.findIndex(q=>q.id===p.id);i<0?S.places.unshift({...p}):S.places.splice(i,1);save();card();toast(i<0?'حُفظ المكان في دفترك':'أزيل المكان من دفترك')}}
+/* ---------- مشاركة المكان مع تطبيقات الملاحة ---------- */
+const droid=!!native||/Android/i.test(navigator.userAgent),apple=!droid&&/iPhone|iPad|Macintosh/.test(navigator.userAgent);
+function navUrls(p){const c=p.lat.toFixed(5)+','+p.lon.toFixed(5),n=encodeURIComponent(p.name.replace(/[()]/g,' '));return[
+ droid&&['كل تطبيقات الملاحة في هاتفك',`geo:${c}?q=${c}(${n})`],
+ droid&&['مسار',`masar://go?lat=${p.lat.toFixed(5)}&lon=${p.lon.toFixed(5)}&name=${n}`],
+ ['خرائط جوجل',`https://www.google.com/maps/dir/?api=1&destination=${c}`],
+ ['ويز',`https://waze.com/ul?ll=${c}&navigate=yes`],
+ apple&&['خرائط أبل',`https://maps.apple.com/?daddr=${c}`]].filter(Boolean)}
+async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}}
+function share(p){const d=$('sdlg'),c=p.lat.toFixed(5)+','+p.lon.toFixed(5),url='https://www.google.com/maps/search/?api=1&query='+c;
+ $('sh').textContent='اذهب إلى '+p.name;
+ $('snav').innerHTML=navUrls(p).map(([t,u],i)=>`<a class="btn${i?' q':''}" href="${esc(u)}"${/^https/.test(u)?' target="_blank" rel="noopener"':''}>${t}</a>`).join('');
+ $('snav').querySelectorAll('a').forEach(a=>a.onclick=()=>{d.close();
+  if(!/^https/.test(a.href))setTimeout(()=>{if(!document.hidden&&document.hasFocus())toast(a.href.startsWith('masar')?'لم يفتح «مسار». تأكد أنه مثبت على هذا الجهاز':'لا يوجد تطبيق ملاحة على هذا الجهاز')},2000)});
+ $('ssend').hidden=!native?.share&&!navigator.share;
+ $('ssend').onclick=()=>{d.close();const t=p.name+'\n'+url;native?.share?native.share(t):navigator.share({title:p.name,text:p.name,url}).catch(()=>{})};
+ $('scopy').onclick=async()=>{d.close();toast(await copy(c)?'نُسخت الإحداثيات':'تعذّر النسخ. الإحداثيات: '+c)};
+ $('sclose').onclick=()=>d.close();d.onclick=e=>{if(e.target===d)d.close()};d.showModal()}
 function surprise(){const c=here();go(pick(shown().filter(p=>p.id!==c.id)))}
 function kinds(){chips($('kinds'),[['','الكل'],...Object.entries(KINDS)],S.kind,v=>{S.kind=v;save();kinds();draw()})}
 /* ---------- البحث عن أي اسم ---------- */
