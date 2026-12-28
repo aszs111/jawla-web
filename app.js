@@ -6,7 +6,7 @@ const HEART='M12 20C5 15 3 12 3 8.500a4.500 4.500 0 0 1 9-1.500 4.500 4.500 0 0 
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const norm=s=>s.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064b-\u0652]/g,'');
 // الحالة: تُحفظ في الجهاز، وتعود كما هي إذا تحدّثت الصفحة
-const S=Object.assign({seen:{},fav:{},places:[],toured:{},notes:[],alert:'',asked:'',cur:'istanbul',free:null,kind:'',cat:'',mins:0,run:null,draft:''},read());
+const S=Object.assign({seen:{},fav:{},places:[],toured:{},notes:[],alert:'',asked:'',cur:'istanbul',free:null,kind:'',cat:'',mins:0,run:null,draft:'',past:[],tab:'wx'},read());
 function read(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
 const RC=(/^#rc-([A-HJ-NP-Z2-9]{8})$/.exec(location.hash)||[])[1]&&/^\/jawla\//.test(location.pathname)?location.hash.slice(4):null;
@@ -57,9 +57,9 @@ function lensUrls(p){return p.lat===undefined?'':LENSES.filter(l=>!(l[0]==='gmap
 const nameUrls=p=>NAMED.map(([id,t,d,u])=>`<a href="${esc(u(encodeURIComponent(p.q||p.name)))}" ${id?`data-s="${id}"`:''} target="_blank" rel="noopener">${svg(d)}${t}</a>`).join('');
 function card(){const p=here(),at=p.lat!==undefined,s=sun(),day=at&&d3.geoDistance([p.lon,p.lat],s)<Math.PI/2,kept=S.places.some(q=>q.id===p.id);
  const time=p.tz?new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZone:p.tz,weekday:'long',hour:'numeric',minute:'2-digit'}).format(new Date()):'';
- $('card').innerHTML=`<h2>${esc(p.name)}</h2><div class="meta"><span>${esc(p.land)}</span>${time?`<span>${time}</span>`:''}${at?`<span>${day?'الشمس فوق أفقه الآن':'الليل عنده الآن'}</span>`:''}</div><p class="b">${esc(p.blurb)}</p><div class="acts"><button class="btn" id="rnd">فاجئني</button>${at?'<button class="btn q" id="down">اهبط إليه</button>':''}<button class="btn q" id="keep">${kept?'محفوظ':'احفظ'}</button></div>`;
+ $('card').innerHTML=`<h2>${esc(p.name)}</h2><div class="meta"><span>${esc(p.land)}</span>${time?`<span>${time}</span>`:''}${at?`<span>${day?'الشمس فوق أفقه الآن':'الليل عنده الآن'}</span>`:''}</div><p class="b">${esc(p.blurb)}</p><div class="acts">${at?'<button class="btn" id="down">اهبط إليه</button>':''}<button class="btn q" id="keep">${kept?'محفوظ':'احفظ'}</button></div>`;
  $('lh').textContent='بمَ تنظر إلى '+p.name+'؟';$('lens').innerHTML=lensUrls(p);$('lens').hidden=$('ls').hidden=!at;const anon=/^f/.test(p.id);$('named').innerHTML=anon?'':nameUrls(p);$('nh').hidden=anon;$('nh').textContent='ابحث عن «'+p.name+'» في';eye(p,at);
- $('rnd').onclick=surprise;if(at)$('down').onclick=()=>$('ego').click();$('keep').onclick=()=>{const i=S.places.findIndex(q=>q.id===p.id);i<0?S.places.unshift({...p}):S.places.splice(i,1);save();card();toast(i<0?'حُفظ المكان في دفترك':'أزيل المكان من دفترك')}}
+ live(p);if(at)$('down').onclick=()=>$('ego').click();$('keep').onclick=()=>{const i=S.places.findIndex(q=>q.id===p.id);i<0?S.places.unshift({...p}):S.places.splice(i,1);save();card();toast(i<0?'حُفظ المكان في دفترك':'أزيل المكان من دفترك')}}
 function surprise(){const c=here();go(pick(shown().filter(p=>p.id!==c.id)))}
 function kinds(){chips($('kinds'),[['','الكل'],...Object.entries(KINDS)],S.kind,v=>{S.kind=v;save();kinds();draw()})}
 /* ---------- البحث عن أي اسم ---------- */
@@ -83,18 +83,87 @@ async function wiki(t){const l=/[\u0600-\u06ff]/.test(t)?'ar':'en',j=await J(`ht
  return ps.filter(p=>at[p.pageprops.wikibase_item]).map(p=>{const c=at[p.pageprops.wikibase_item];return{id:'w'+p.pageid+l,name:p.title,land:p.description||'من ويكيبيديا',lat:c.lat,lon:c.lon,blurb:'موضعه من ويكيبيديا. اقرأ عنه من زر ويكيبيديا في الأسفل.'}})}
 const byName=t=>({id:'n'+t,name:t,q:t,land:'بحث بالاسم',blurb:'لا نعرف له موضعًا على الكرة، لكن يمكنك أن تجول فيه بالاسم عبر هذه المواقع.'});
 function merge(list,v){const o=[];for(const p of list)if(!o.some(q=>flat(q.name)===flat(p.name)&&Math.hypot(q.lat-p.lat,q.lon-p.lon)<.3))o.push(p);const k=p=>{if(p.s===.5)return .5;const n=flat(p.name);return n===v?0:n==='ال'+v?1:/^(معركة|غزوة|حصار|مذبحة) /.test(p.name)?3:2};return o.map((p,i)=>[k(p),i,p]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).slice(0,9)}
-function paint(t,busy){$('hits').hidden=!t;if(!t)return;$('hits').innerHTML=hits.map((p,i)=>`<button data-i="${i}"><b>${esc(p.name)}</b> <span>${esc(p.land)}</span></button>`).join('')+(busy?'<p>يبحث في العالم…</p>':'')+`<button data-i="n">جُل في «${esc(t)}» بالاسم</button>`}
+function paint(t,busy){delete $('hits').dataset.past;$('qd').setAttribute('aria-expanded',false);$('hits').hidden=!t;if(!t)return;$('hits').innerHTML=hits.map((p,i)=>`<button data-i="${i}"><b>${esc(p.name)}</b> <span>${esc(p.land)}</span></button>`).join('')+(busy?'<p>يبحث في العالم…</p>':'')+`<button data-i="n">جُل في «${esc(t)}» بالاسم</button>`}
 function find(){const t=$('q').value.trim(),v=flat(t),n=++seq;clearTimeout(wait);if(!v){hits=[];paint('');return pend=null}
  const cur=PLACES.filter(p=>flat(p.name+' '+p.land).includes(v)).slice(0,4);hits=merge(cur,v);paint(t,true);
  const a=gazette().then(g=>local(g,v)).catch(()=>[]).then(l=>{if(n===seq){hits=merge([...cur,...l],v);paint(t,NET)}return l});
  const b=NET&&v.length>1?new Promise(ok=>wait=setTimeout(ok,450)).then(()=>n!==seq?[]:Promise.all([towns(t).catch(()=>[]),wiki(t).catch(()=>[])]).then(x=>x.flat())):Promise.resolve([]);
  return pend=Promise.all([a,b]).then(([l,o])=>{if(n!==seq)return;hits=merge([...cur,...l,...o],v);paint(t,false)})}
-function choose(i){const t=$('q').value.trim();if(!t)return;const p=hits[i]||byName(t);$('q').value='';seq++;clearTimeout(wait);hits=[];paint('');$('q').blur();go(p.id&&PLACES.find(q=>q.id===p.id)||p)}
+function choose(i){const t=$('q').value.trim();if(!t)return;const p=hits[i]||byName(t);remember(p);$('q').value='';seq++;clearTimeout(wait);hits=[];paint('');$('q').blur();go(p.id&&PLACES.find(q=>q.id===p.id)||p)}
+// السجل: آخر ما اختاره المستخدم من البحث، خمسة ثم «المزيد»
+const keep=p=>PLACES.find(q=>q.id===p.id)||p;
+function remember(p){S.past=[{id:p.id,name:p.name,land:p.land,lat:p.lat,lon:p.lon,tz:p.tz,q:p.q,z:p.z,blurb:p.blurb},...S.past.filter(q=>q.id!==p.id)].slice(0,50);save()}
+function past(all){seq++;clearTimeout(wait);pend=null;const a=all?S.past:S.past.slice(0,5);$('hits').dataset.past=1;$('hits').hidden=false;$('qd').setAttribute('aria-expanded',true);
+ $('hits').innerHTML=a.length?a.map((p,i)=>`<button data-h="${i}"><b>${esc(p.name)}</b> <span>${esc(p.land)}</span></button>`).join('')+(!all&&S.past.length>5?`<button data-h="more">المزيد (${S.past.length-5})</button>`:all||S.past.length<6?'<button data-h="clear">امسح السجل</button>':''):'<p>لا نتائج سابقة بعد. ابحث عن مكان فيُحفظ هنا.</p>'}
+const shut=()=>{$('hits').hidden=true;$('qd').setAttribute('aria-expanded',false)};
+$('qd').onclick=()=>{if(!$('hits').hidden&&$('hits').dataset.past)return shut();past()};
+$('hits').addEventListener('click',e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(h===undefined)return;if(h==='more'){past(true);return $('hits').querySelectorAll('button')[5]?.focus()}if(h==='clear'){const old=S.past;S.past=[];save();shut();return toast('مُسح سجل البحث','تراجع',()=>{S.past=old;save()})}const p=S.past[h];$('q').value='';shut();remember(p);go(keep(p))});
+$('hits').onkeydown=e=>{const b=[...$('hits').querySelectorAll('button')],i=b.indexOf(document.activeElement);if(e.key==='ArrowDown'){e.preventDefault();b[Math.min(i+1,b.length-1)]?.focus()}if(e.key==='ArrowUp'){e.preventDefault();i>0?b[i-1].focus():$('q').focus()}if(e.key==='Escape'){shut();$('q').focus()}};
 $('q').oninput=find;$('q').onfocus=()=>gazette().catch(()=>{});
 $('hits').onclick=e=>{const b=e.target.closest('[data-i]');if(b)choose(b.dataset.i)};
-$('q').onkeydown=async e=>{if(e.key==='Escape')$('hits').hidden=true;if(e.key!=='Enter')return;const v=flat($('q').value);const n=seq;await pend;if(n!==seq)return;const same=hits.filter(p=>flat(p.name)===v);if(!hits.length||same.length===1)choose(hits.indexOf(same[0]));else $('q').blur()};
+$('q').onkeydown=async e=>{if(e.key==='Escape')shut();if(e.key==='ArrowDown'){e.preventDefault();if(!$('q').value.trim()&&$('hits').hidden)past();return $('hits').querySelector('button')?.focus()}if(e.key!=='Enter')return;const v=flat($('q').value);const n=seq;await pend;if(n!==seq)return;const same=hits.filter(p=>flat(p.name)===v);if(!hits.length||same.length===1)choose(hits.indexOf(same[0]));else $('q').blur()};
 // كل فتح لموقع يُحسب زيارة
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-s]');if(a){S.seen[a.dataset.s]=today();save();setTimeout(()=>{sites();log()},50)}});
+
+/* ---------- المكان الآن: الطقس، وأحدث الصور، والأكثر خضرة ---------- */
+const WX=[[[0],'صحو','sun'],[[1,2],'غائم جزئيًا','part'],[[3],'غائم','cloud'],[[45,48],'ضباب','fog'],[[51,53,55,56,57],'رذاذ','rain'],[[61,63,65,66,67,80,81,82],'مطر','rain'],[[71,73,75,77,85,86],'ثلج','snow'],[[95,96,99],'عواصف رعدية','storm']];
+const SUN='M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2',CLD='M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11-1 4.500 4.500 0 0 1 0 9z'.replace(/\.500/g,'.5'),UP='M7 14a4 4 0 0 1 0-8 6 6 0 0 1 11-1 4.500 4.500 0 0 1 0 9z'.replace(/\.500/g,'.5');
+const WI={sun:SUN,part:'M8 3v2M2 9h2M4 5l1 1M12 5l-1 1M5 10a3.500 3.500 0 0 1 6-2M9 20a3.500 3.500 0 0 1 0-7 5 5 0 0 1 9-1 4 4 0 0 1 0 8z'.replace(/\.500/g,'.5'),cloud:CLD,fog:'M4 8h16M4 12h12M8 16h12M4 20h10',rain:UP+'M8 18l-1 3M12 18l-1 3M16 18l-1 3',snow:UP+'M8 19h.01M12 21h.01M16 19h.01',storm:UP+'M13 13l-3 5h4l-3 5'};
+const wx=c=>WX.find(w=>w[0].includes(c))||WX[2];
+const memo=new Map(),once=(k,f)=>{const m=memo.get(k);if(m&&Date.now()-m.t<18e5)return m.v;const v=f();memo.set(k,{t:Date.now(),v});v.catch(()=>memo.delete(k));return v};
+const TABS=[['wx','الطقس 5 أيام'],['sat','أحدث الصور'],['green','الأكثر خضرة']];
+let liveKey='',liveT=0;
+const ymd=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);
+const dayName=(d,o)=>new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZone:'UTC',...o}).format(new Date(d+'T12:00:00Z'));
+const out=(u,t,s)=>`<a class="btn q" ${s?`data-s="${s}"`:''} href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
+const lens=(id,p)=>LENSES.find(l=>l[0]===id)[3](p.lat,p.lon,p.z);
+function live(p){const at=p.lat!==undefined&&!RC;$('live').hidden=!at;if(!at){liveKey='';return}
+ const k=p.id+S.tab;if(k===liveKey)return;liveKey=k;clearTimeout(liveT);
+ $('ltabs').innerHTML=TABS.map(([v,t])=>`<button role="tab" data-v="${v}" aria-selected="${v===S.tab}">${t}</button>`).join('');
+ const box=$('lbox'),mine=()=>k===liveKey,L={wx:[weather,'windy','الطقس المفصل في Windy'],sat:[pictures,'zoom','صور كل 10 دقائق في Zoom Earth'],green:[greenest,'worldview','خرائط ناسا اليومية']}[S.tab];
+ const fail=m=>{box.innerHTML=`<p>${m}</p><div class="acts">${NET?'<button class="btn" id="lre">أعد المحاولة</button>':''}${out(lens(L[1],p),L[2],L[1])}</div>`;if(NET)$('lre').onclick=()=>{liveKey='';live(p)}};
+ if(!NET)return fail('البيانات الحية تظهر في الموقع العام وتطبيق أندرويد. ومن هنا تفتحها في موقعها:');
+ box.innerHTML='<p class="load">نجلب أحدث البيانات…</p>';
+ liveT=setTimeout(()=>L[0](p,box,mine).catch(()=>mine()&&fail('تعذّر جلب البيانات الآن. تحقّق من الاتصال.')),450)}
+$('ltabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b){S.tab=b.dataset.v;save();live(here())}};
+
+async function weather(p,box,mine){const j=await once('w'+p.id,()=>J(`https://api.open-meteo.com/v1/forecast?latitude=${f4(p.lat)}&longitude=${f4(p.lon)}&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`));if(!mine())return;
+ const c=j.current,d=j.daily,n=Math.round;
+ box.innerHTML=`<div class="wnow">${svg(WI[wx(c.weather_code)[2]])}<b dir="ltr">${n(c.temperature_2m)}°</b><span>${wx(c.weather_code)[1]} الآن<br>الرياح ${n(c.wind_speed_10m)} كم/س، الرطوبة ${n(c.relative_humidity_2m)}%</span></div><ol class="wx">${d.time.map((t,i)=>{const w=wx(d.weather_code[i]),r=d.precipitation_probability_max[i];return`<li><b>${i?dayName(t,{weekday:'long'}):'اليوم'}</b>${svg(WI[w[2]])}<small>${w[1]}</small><strong dir="ltr">${n(d.temperature_2m_max[i])}°</strong><span dir="ltr">${n(d.temperature_2m_min[i])}°</span><small>${r==null?'':`مطر ${n(r)}%`}</small></li>`}).join('')}</ol><p class="src">من Open-Meteo. <a data-s="windy" href="${esc(lens('windy',p))}" target="_blank" rel="noopener">التفاصيل في Windy</a></p>`}
+
+// صورة من خدمة ناسا GIBS: نصف عرض المنطقة بالدرجات
+const box4=(p,h,wide=1)=>{const w=Math.min(20,h*wide/Math.max(.15,Math.cos(p.lat*Math.PI/180)));return[p.lon-w,Math.max(-90,p.lat-h),p.lon+w,Math.min(90,p.lat+h)]};
+const gibs=(layer,b,w,h,t,png)=>`https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&SRS=EPSG:4326&STYLES=&LAYERS=${layer}&BBOX=${b.map(f4).join()}&WIDTH=${w}&HEIGHT=${h}&FORMAT=image/${png?'png&TRANSPARENT=true':'jpeg'}${t?'&TIME='+t:''}`;
+const pic=(u,cors)=>new Promise((ok,no)=>{const i=new Image();if(cors)i.crossOrigin='anonymous';const t=setTimeout(()=>{i.src='';no(Error('مهلة'))},25000);i.onload=()=>{clearTimeout(t);ok(i)};i.onerror=()=>{clearTimeout(t);no(Error('صورة'))};i.src=u});
+function pixels(i,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,w,h);return x.getImageData(0,0,w,h).data}
+// الأسود الخالص يعني أن القمر لم يمر بعد أو أن المكان في الليل القطبي
+const filled=i=>{const d=pixels(i,40,30);let n=0;for(let k=0;k<d.length;k+=4)if(d[k]+d[k+1]+d[k+2]>36)n++;return n/1200};
+async function pictures(p,box,mine){
+ const b=box4(p,1.5,4/3),day=n=>once('s'+p.id+ymd(n),async()=>{const u=gibs('VIIRS_NOAA20_CorrectedReflectance_TrueColor',b,800,600,ymd(n));const i=await pic(u,true);return{u,d:ymd(n),ok:filled(i)>.6}});
+ const [nasa,sen]=await Promise.all([Promise.all([0,1,2,3].map(n=>day(n).catch(()=>null))),once('e'+p.id,()=>J(`https://earth-search.aws.element84.com/v1/search?collections=sentinel-2-l2a&limit=4&sortby=-properties.datetime&bbox=${[p.lon-.01,p.lat-.01,p.lon+.01,p.lat+.01].map(f4).join()}`)).catch(()=>null)]);if(!mine())return;
+ const got=nasa.filter(x=>x?.ok).slice(0,3),f=(sen?.features||[]).map(x=>({u:x.assets?.thumbnail?.href,d:x.properties?.datetime?.slice(0,10),c:Math.round(x.properties?.['eo:cloud_cover']??0)})).filter(x=>/^https:\/\//.test(x.u||'')&&x.d),clear=f.find(x=>x.c<25),two=[f[0],clear&&clear!==f[0]?clear:null].filter(Boolean);
+ if(!got.length&&!two.length){if(nasa.every(x=>!x))throw 0;box.innerHTML=`<p>لا صورة نهارية واضحة هنا في الأيام الأخيرة. قد يكون المكان في ليل طويل.</p><div class="acts">${out(lens('zoom',p),'افتح Zoom Earth','zoom')}</div>`;return}
+ const fig=(u,t,m,l)=>`<figure><img src="${esc(u)}" alt="${esc(t)} فوق ${esc(p.name)}" loading="lazy"><figcaption><b>${t}</b> ${m}${l||''}</figcaption></figure>`,D=d=>dayName(d,{weekday:'long',day:'numeric',month:'long'});
+ box.innerHTML=`<div class="pics">${got.map((x,i)=>fig(x.u,D(x.d),i?'المنطقة كلها':'أحدث صورة للمنطقة كلها')).join('')}${two.map((x,i)=>fig(x.u,D(x.d),`${i?'أوضح لقطة قريبة':'أحدث لقطة قريبة'}، الغيوم ${x.c}%`)).join('')}</div><p class="src">الواسعة من ناسا، والقريبة من Copernicus Sentinel-2.</p><div class="acts">${out(lens('zoom',p),'صور كل 10 دقائق','zoom')}${two[0]?out(`https://browser.dataspace.copernicus.eu/?zoom=13&lat=${f4(p.lat)}&lng=${f4(p.lon)}`,'كبّر اللقطة القريبة'):''}</div>`;
+ box.querySelectorAll('img').forEach(i=>i.onerror=()=>i.closest('figure').remove())}
+
+/** يبحث في خريطة الغطاء النباتي عن أكثف بقعة: كلما غلب الأخضر على الأحمر كان النبات أكثف. */
+function densest(d,N,R=5){const S1=new Float64Array((N+1)*(N+1));let area=0;
+ for(let y=0;y<N;y++){let row=0;for(let x=0;x<N;x++){const k=(y*N+x)*4,r=d[k],g=d[k+1],b=d[k+2];let v=0;if(d[k+3]>100&&g>r&&g>b){v=(g-r)/(g+r+1);v+=v*.3*(1-g/255)}if(v>.08)area++;row+=v;S1[(y+1)*(N+1)+x+1]=S1[y*(N+1)+x+1]+row}}
+ let best=[0,N/2,N/2];const W2=(2*R+1)**2;for(let y=R;y<N-R;y++)for(let x=R;x<N-R;x++){const a=(y-R)*(N+1),b=(y+R+1)*(N+1),m=(S1[b+x+R+1]-S1[b+x-R]-S1[a+x+R+1]+S1[a+x-R])/W2;if(m>best[0]+1e-9)best=[m,x+.5,y+.5]}
+ return{score:best[0],x:best[1]/N,y:best[2]/N,area:area/N/N}}
+const DIR=['الشمال','الشمال الشرقي','الشرق','الجنوب الشرقي','الجنوب','الجنوب الغربي','الغرب','الشمال الغربي'];
+function bearing(a,b){const k=Math.PI/180,dx=(b.lon-a.lon)*Math.cos(a.lat*k),dy=b.lat-a.lat;return DIR[Math.round(((Math.atan2(dx,dy)/k)+360)%360/45)%8]}
+const near=async(lat,lon)=>{const g=await gazette();let b=null,bd=.6;for(const c of g.rows){const d=Math.hypot(c[2]-lat,(c[3]-lon)*Math.cos(lat*Math.PI/180));if(d<bd){bd=d;b=c}}return b&&{name:b[1].split('|')[0]||b[0],land:land_(b[4]),tz:g.tz[b[5]]}};
+async function greenest(p,box,mine){const b=box4(p,.9),N=360,u=gibs('MODIS_Terra_L3_NDVI_16Day',b,N,N,'',true);
+ const g=await once('g'+p.id,async()=>densest(pixels(await pic(u,true),N,N),N));if(!mine())return;
+ const q={lat:b[3]-(b[3]-b[1])*g.y,lon:b[0]+(b[2]-b[0])*g.x};
+ if(g.score<.03){box.innerHTML=`<p>لا خضرة تُذكر في محيط 100 كم من ${esc(p.name)}. جرّب مكانًا أقرب إلى وادٍ أو نهر.</p>`;return}
+ const c=await near(q.lat,q.lon).catch(()=>null);if(!mine())return;
+ const km=Math.round(d3.geoDistance([p.lon,p.lat],[q.lon,q.lat])*6371),pc=Math.round(g.area*100);
+ box.innerHTML=`<div class="grn"><div class="gmap"><img src="${esc(u)}" alt="خريطة الغطاء النباتي حول ${esc(p.name)}"><i class="me" title="${esc(p.name)}"></i><i class="ring" style="left:${(g.x*100).toFixed(1)}%;top:${(g.y*100).toFixed(1)}%"></i></div><div><h3>${c?'قرب '+esc(c.name):'بقعة خضراء'}</h3><p>${km<4?'عند المكان نفسه تقريبًا.':`على بعد نحو ${km} كم من ${esc(p.name)} نحو ${bearing(p,q)}.`} ${pc<1?'الخضرة نادرة حوله.':`الخضرة تغطي نحو ${pc}% من محيط 100 كم.`}</p><div class="acts"><button class="btn" id="gto">خذني إليها</button><button class="btn q" id="gdv">اهبط إليها</button></div></div></div><p class="src">تقدير من خريطة ناسا للغطاء النباتي خلال آخر مدة متاحة (16 يومًا). الدائرة أكثف بقعة، والنقطة مكانك.</p>`;
+ const spot={id:'v'+q.lat.toFixed(3)+','+q.lon.toFixed(3),name:c?'أخضر بقعة قرب '+c.name:'أخضر بقعة قرب '+p.name,land:c?.land||p.land,lat:q.lat,lon:q.lon,tz:c?.tz||p.tz,blurb:'أكثف غطاء نباتي في محيط 100 كم من '+p.name+'.'};
+ $('gto').onclick=()=>{go(spot);scrollTo({top:0,behavior:'smooth'})};$('gdv').onclick=()=>{go(spot);$('ego').click()}}
 
 /* ---------- راقب الأرض: الهبوط والرحلات والمقود ---------- */
 const EYE=/^\/jawla\//.test(location.pathname)?location.origin:'http://77.216.214.206:4173';
@@ -145,7 +214,7 @@ const when=t=>new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{day:'numeric
 function log(){$('nums').innerHTML=[[Object.keys(S.seen).length+'/30','موقعًا زرته'],[Object.keys(S.toured).length+'/'+TOURS.length,'جولات أتممتها'],[S.notes.length,'اكتشافات دونتها']].map(([b,t])=>`<div><b dir="ltr" style="text-align:right">${b}</b>${t}</div>`).join('');
  $('saved').innerHTML=S.places.map((p,i)=>`<button data-i="${i}">${esc(p.name)}${p.tz?'':' '+esc(p.land)}</button>`).join('')||'<p style="color:var(--dim)">احفظ مكانًا من الكرة فيظهر هنا.</p>';
  $('notes').innerHTML=S.notes.map((n,i)=>`<div class="note"><div><p>${esc(n.t)}</p><small>${when(n.d)}</small></div><button class="ic" data-x="${i}" aria-label="احذف">${svg('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')}</button></div>`).join('')}
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('.find'))$('hits').hidden=true});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.find'))shut()});
 $('saved').onclick=e=>{const b=e.target.closest('[data-i]');if(b){const p=S.places[b.dataset.i];go(PLACES.find(q=>q.id===p.id)||p);location.hash='map'}};
 $('ntext').oninput=()=>{S.draft=$('ntext').value;save()};
 $('nform').onsubmit=e=>{e.preventDefault();const t=$('ntext').value.trim();if(!t)return $('ntext').focus();S.notes.unshift({t,d:Date.now()});S.draft=$('ntext').value='';save();log();toast('أضيف إلى دفترك')};
