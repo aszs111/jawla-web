@@ -152,22 +152,34 @@ async function pictures(p,box,mine){
  box.innerHTML=`<div class="pics">${got.map((x,i)=>fig(x.u,D(x.d),i?'المنطقة كلها':'أحدث صورة للمنطقة كلها')).join('')}${two.map((x,i)=>fig(x.u,D(x.d),`${i?'أوضح لقطة قريبة':'أحدث لقطة قريبة'}، الغيوم ${x.c}%`)).join('')}</div><p class="src">الواسعة من ناسا، والقريبة من Copernicus Sentinel-2.</p><div class="acts">${out(lens('zoom',p),'صور كل 10 دقائق','zoom')}${two[0]?out(`https://browser.dataspace.copernicus.eu/?zoom=13&lat=${f4(p.lat)}&lng=${f4(p.lon)}`,'كبّر اللقطة القريبة'):''}</div>`;
  box.querySelectorAll('img').forEach(i=>i.onerror=()=>i.closest('figure').remove())}
 
-/** يبحث في خريطة الغطاء النباتي عن أكثف بقعة: كلما غلب الأخضر على الأحمر كان النبات أكثف. */
-function densest(d,N,R=5){const S1=new Float64Array((N+1)*(N+1));let area=0;
- for(let y=0;y<N;y++){let row=0;for(let x=0;x<N;x++){const k=(y*N+x)*4,r=d[k],g=d[k+1],b=d[k+2];let v=0;if(d[k+3]>100&&g>r&&g>b){v=(g-r)/(g+r+1);v+=v*.3*(1-g/255)}if(v>.08)area++;row+=v;S1[(y+1)*(N+1)+x+1]=S1[y*(N+1)+x+1]+row}}
- let best=[0,N/2,N/2];const W2=(2*R+1)**2;for(let y=R;y<N-R;y++)for(let x=R;x<N-R;x++){const a=(y-R)*(N+1),b=(y+R+1)*(N+1),m=(S1[b+x+R+1]-S1[b+x-R]-S1[a+x+R+1]+S1[a+x-R])/W2;if(m>best[0]+1e-9)best=[m,x+.5,y+.5]}
- return{score:best[0],x:best[1]/N,y:best[2]/N,area:area/N/N}}
+/** أكثف نبات طبيعي: nd ألوان الغطاء النباتي، lc أنواع الأرض، N عرض الصورة، R نصف نافذة البقعة، Q نصف نافذة الجوار (نحو 20 كم).
+ *  المزرعة تُعرف بأمرين: خريطة المحاصيل، وشكلها: حقول الرشاشات نقاط حادة متفرقة، والنبات الطبيعي رقعة متصلة. */
+function wild(nd,lc,N,R,Q,solid=.75){
+ const M=N+1,sum=()=>new Float64Array(M*M),G=sum(),C=sum(),S=sum(),T=sum(),F=sum(),near=(r,g,b,q)=>Math.abs(r-q[0])+Math.abs(g-q[1])+Math.abs(b-q[2])<70;let area=0;
+ for(let y=0;y<N;y++){let g=0,c=0,s=0,t=0,f=0;for(let x=0;x<N;x++){const i=(y*N+x)*4,r=nd[i],h=nd[i+1],b=nd[i+2];let v=0;if(nd[i+3]>100&&h>r&&h>b+8){v=(h-r)/(h+r+1);v+=v*.3*(1-h/255)}
+   const L=[lc[i],lc[i+1],lc[i+2]],crop=near(...L,[255,219,92]),tree=near(...L,[53,130,33])||near(...L,[135,209,158]);
+   if(crop)v>.08&&f++,c++;else{g+=v;if(v>.08)s++;if(v>.08)area++}if(tree)t++;
+   const k=(y+1)*M+x+1;G[k]=G[k-M]+g;C[k]=C[k-M]+c;S[k]=S[k-M]+s;T[k]=T[k-M]+t;F[k]=F[k-M]+f}}
+ const W=(2*R+1)**2,win=(A,x,y)=>{const a=(y-R)*M,b=(y+R+1)*M;return(A[b+x+R+1]-A[b+x-R]-A[a+x+R+1]+A[a+x-R])/W};
+ let best=null;for(let y=R;y<N-R;y++)for(let x=R;x<N-R;x++){const c=win(C,x,y);if(c>.12)continue;const s=win(S,x,y);if(s<solid)continue;const t=win(T,x,y);if(t<.6){if(c>.01)continue;const x0=Math.max(0,x-Q),x1=Math.min(N-1,x+Q),y0=Math.max(0,y-Q)*M,y1=(Math.min(N-1,y+Q)+1)*M;if((C[y1+x1+1]-C[y1+x0]-C[y0+x1+1]+C[y0+x0])*M/((x1-x0+1)*(y1-y0))>.006)continue}const m=win(G,x,y)*(1-2*c);if(!best||m>best.score)best={score:m,x:(x+.5)/N,y:(y+.5)/N,c,s,t}}
+ return{best,area:area/N/N,farm:F[N*M+N]/N/N}}
 const DIR=['الشمال','الشمال الشرقي','الشرق','الجنوب الشرقي','الجنوب','الجنوب الغربي','الغرب','الشمال الغربي'];
 function bearing(a,b){const k=Math.PI/180,dx=(b.lon-a.lon)*Math.cos(a.lat*k),dy=b.lat-a.lat;return DIR[Math.round(((Math.atan2(dx,dy)/k)+360)%360/45)%8]}
 const near=async(lat,lon)=>{const g=await gazette();let b=null,bd=.6;for(const c of g.rows){const d=Math.hypot(c[2]-lat,(c[3]-lon)*Math.cos(lat*Math.PI/180));if(d<bd){bd=d;b=c}}return b&&{name:b[1].split('|')[0]||b[0],land:land_(b[4]),tz:g.tz[b[5]]}};
-async function greenest(p,box,mine){const b=box4(p,.9),N=360,u=gibs('MODIS_Terra_L3_NDVI_16Day',b,N,N,'',true);
- const g=await once('g'+p.id,async()=>densest(pixels(await again(()=>pic(u,true)),N,N),N));if(!mine())return;
- const q={lat:b[3]-(b[3]-b[1])*g.y,lon:b[0]+(b[2]-b[0])*g.x};
- if(g.score<.03){box.innerHTML=`<p>لا خضرة تُذكر في محيط 100 كم من ${esc(p.name)}. جرّب مكانًا أقرب إلى وادٍ أو نهر.</p>`;return}
- const c=await near(q.lat,q.lon).catch(()=>null);if(!mine())return;
- const km=Math.round(d3.geoDistance([p.lon,p.lat],[q.lon,q.lat])*6371),pc=Math.round(g.area*100);
- box.innerHTML=`<div class="grn"><div class="gmap"><img src="${esc(u)}" alt="خريطة الغطاء النباتي حول ${esc(p.name)}"><i class="me" title="${esc(p.name)}"></i><i class="ring" style="left:${(g.x*100).toFixed(1)}%;top:${(g.y*100).toFixed(1)}%"></i></div><div><h3>${c?'قرب '+esc(c.name):'بقعة خضراء'}</h3><p>${km<4?'عند المكان نفسه تقريبًا.':`على بعد ${km} كم تقريبًا من ${esc(p.name)}، نحو ${bearing(p,q)}.`} ${pc<1?'الخضرة نادرة حوله.':`الخضرة تغطي نحو ${pc}% من محيط 100 كم.`}</p><div class="acts"><button class="btn" id="gto">خذني إليها</button><button class="btn q" id="gdv">اهبط إليها</button></div></div></div><p class="src">تقدير من خريطة ناسا للغطاء النباتي خلال آخر مدة متاحة (16 يومًا). الدائرة أكثف بقعة، والنقطة مكانك.</p>`;
- const spot={id:'v'+q.lat.toFixed(3)+','+q.lon.toFixed(3),name:c?'أخضر بقعة قرب '+c.name:'أخضر بقعة قرب '+p.name,land:c?.land||p.land,lat:q.lat,lon:q.lon,tz:c?.tz||p.tz,blurb:'أكثف غطاء نباتي في محيط 100 كم من '+p.name+'.'};
+// أنواع الأرض من صور Sentinel-2 بدقة 10 أمتار (Esri وImpact Observatory)
+const cover=(b,n)=>`https://ic.imagery1.arcgis.com/arcgis/rest/services/Sentinel2_10m_LandCover/ImageServer/exportImage?bbox=${b.map(f4).join()}&bboxSR=4326&imageSR=4326&size=${n},${n}&format=png&interpolation=RSP_NearestNeighbor&f=image`;
+// نبدأ بمحيط 100 كم، ونوسّع إن لم نجد إلا المزارع والصحراء: [نصف العرض بالدرجات، عرض الصورة، المدى المعروض، شرط الاتصال]
+const RINGS=[[.9,480,100,.75],[2.4,720,270,.55],[4.8,960,530,.55]];
+async function greenest(p,box,mine){let g=null,b,u,ring;
+ for(ring of RINGS){const[h,N,km,solid]=ring;b=box4(p,h);u=gibs('MODIS_Terra_L3_NDVI_16Day',b,N,N,'',true);
+  if(km>100)box.innerHTML=`<p class="load">حول ${esc(p.name)} مزارع أو أرض جافة، نوسّع البحث إلى ${km} كم…</p>`;
+  g=await once('g'+km+p.id,async()=>{const[nd,lc]=await Promise.all([again(()=>pic(u,true)),again(()=>pic(cover(b,N),true))]),px=h*222/N;return wild(pixels(nd,N,N),pixels(lc,N,N),N,Math.max(2,Math.round(3/px)),Math.round(20/px),solid)});if(!mine())return;if(g.best)break}
+ const far=ring[2];
+ if(!g.best){box.innerHTML=`<p>بعد استثناء المزارع لا توجد خضرة طبيعية متصلة في محيط ${far} كم من ${esc(p.name)} هذه الأيام.</p>`;return}
+ const o=g.best,q={lat:b[3]-(b[3]-b[1])*o.y,lon:b[0]+(b[2]-b[0])*o.x},c=await near(q.lat,q.lon).catch(()=>null);if(!mine())return;
+ const km=Math.round(d3.geoDistance([p.lon,p.lat],[q.lon,q.lat])*6371),what=o.t>.6?'غابة أو أشجار كثيفة':'نبات طبيعي متصل';
+ box.innerHTML=`<div class="grn"><div class="gmap"><img src="${esc(u)}" alt="خريطة الغطاء النباتي حول ${esc(p.name)}"><i class="me" title="${esc(p.name)}"></i><i class="ring" style="left:${(o.x*100).toFixed(1)}%;top:${(o.y*100).toFixed(1)}%"></i></div><div><h3>${c?'قرب '+esc(c.name):'بقعة خضراء'}</h3><p>${what}، ${km<4?'عند المكان نفسه تقريبًا.':`على بعد ${km} كم تقريبًا من ${esc(p.name)}، نحو ${bearing(p,q)}.`}${far>100?' الأقرب كله مزارع أو أرض جافة.':''}</p><div class="acts"><button class="btn" id="gto">خذني إليها</button><button class="btn q" id="gdv">اهبط إليها</button></div></div></div><p class="src">استُثنيت المزارع والرشاشات المحورية. الدائرة أكثف بقعة، والنقطة مكانك. تقدير من خريطة ناسا للغطاء النباتي وخريطة الأراضي من Esri وImpact Observatory.</p>`;
+ const spot={id:'v'+q.lat.toFixed(3)+','+q.lon.toFixed(3),name:'أخضر بقعة قرب '+(c?c.name:p.name),land:c?.land||p.land,lat:q.lat,lon:q.lon,tz:c?.tz||p.tz,blurb:`أكثف خضرة طبيعية في محيط ${far} كم من ${p.name}، بعد استثناء المزارع.`};
  $('gto').onclick=()=>{go(spot);scrollTo({top:0,behavior:'smooth'})};$('gdv').onclick=()=>{go(spot);$('ego').click()}}
 
 /* ---------- راقب الأرض: الهبوط والرحلات والمقود ---------- */
